@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="260" viewBox="0 0 560 260">
+<rect width="560" height="260" rx="20" fill="#fff"/>
+<path d="M20 0H540Q560 0 560 20V62H0V20Q0 0 20 0" fill="#24364b"/>
+<text x="28" y="40" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#faff00">EXAMPLE DESIGN CARD</text>
+<text x="28" y="112" font-family="Arial,sans-serif" font-size="30" font-weight="700" fill="#101827">Add your own details</text>
+<text x="28" y="161" font-family="Arial,sans-serif" font-size="22" fill="#344c61">A designed summary, not source evidence.</text>
+<text x="28" y="211" font-family="Arial,sans-serif" font-size="22" fill="#344c61">Replace this card for every new story.</text></svg>

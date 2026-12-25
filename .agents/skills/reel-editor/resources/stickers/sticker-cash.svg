@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="230" height="82" viewBox="0 0 230 82">
+  <defs>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <g filter="url(#sh)" transform="rotate(-4 115 41)">
+    <rect x="10" y="10" width="210" height="62" rx="31" fill="#ffffff"/>
+    <rect x="16" y="16" width="198" height="50" rx="25" fill="#16A34A"/>
+    <text x="115" y="49" text-anchor="middle" font-family="Inter Tight, Arial, sans-serif" font-weight="800" font-size="25" fill="#ffffff" letter-spacing="0.5">100% FUNDED</text>
+  </g>
+</svg>

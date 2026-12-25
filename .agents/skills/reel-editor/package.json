@@ -1,0 +1,13 @@
+{
+  "name": "reel-editor-skill",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local runtime for the portable reel-editor agent skill",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "dependencies": {
+    "hyperframes": "0.10.65"
+  }
+}

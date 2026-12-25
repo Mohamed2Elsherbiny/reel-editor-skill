@@ -1,0 +1,47 @@
+# Dependencies & caches
+node_modules/
+.hyperframes/
+npm-debug.log*
+
+# Raw & rendered videos / audio
+*.mp4
+*.mov
+*.MOV
+*.mkv
+*.avi
+*.webm
+*.mp3
+*.wav
+*.m4a
+
+# Working directories & snapshots
+reel_work/
+reel_project/
+snapshots/
+snapshots_*/
+frames/
+renders/
+
+# OS / Python
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Transcription / local preparation artifacts
+prep.json
+check-report.json
+render-report.json
+transcript*.json
+speech_timeline.txt
+*.log
+
+# Local environments and release archives
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+dist/
+*.srt
+*.vtt

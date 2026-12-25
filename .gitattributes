@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.mp4 binary
+*.mov binary
+*.zip binary
+
+# Preserve upstream whitespace in bundled dependency distributions.
+.agents/skills/reel-editor/resources/fonts/*-OFL.txt -whitespace
+.agents/skills/reel-editor/resources/lib/gsap.min.js -whitespace

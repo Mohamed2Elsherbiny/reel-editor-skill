@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1080, height=1920"><script src="lib/gsap.min.js"></script><style>@font-face{font-family:'Anton';font-style:normal;font-weight:400;src:url('assets/fonts/anton.woff2') format('woff2')}
+@font-face{font-family:'Inter Tight';font-style:normal;font-weight:100 900;src:url('assets/fonts/inter-tight.woff2') format('woff2')}
+@font-face{font-family:'Instrument Serif';font-style:italic;font-weight:400;src:url('assets/fonts/instrument-serif-italic.woff2') format('woff2')}
+/* REEL STYLE: talking head, 1080x1920, 30fps. Sizes and colours are matched by eye; fonts are lookalikes.
+   EDIT RULES
+   - Open on a .hook title with a few small emoji or cut-out stickers around it.
+   - Captions: 1-4 words per beat, sentence case, one .accent word per phrase at most.
+   - Change something on screen about every 4 s (cut, screenshot, meme, list).
+   - Show proof (headline, job post, profile) in .proof above the head.
+   - Section headers use .section ("#2 Who is Hiring?"); lists build one line at a time.
+   - Keep text off the face. Audio: -14 LUFS. */
+:root{
+  --yellow:#faff00; --gold:#f2d466; --white:#fff; --ink:#000;
+  --f-hook:'Anton',sans-serif; --f-body:'Inter Tight',Helvetica,sans-serif;
+  --f-accent:'Instrument Serif',Georgia,serif;
+  --shadow:0 3px 14px rgba(0,0,0,.45);
+}
+.reel{position:relative;width:1080px;height:1920px;overflow:hidden;color:var(--white);
+  font-family:var(--f-body);text-align:center;letter-spacing:-.035em;line-height:1.05}
+.reel>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hook,.caption,.section,.list,.callout,.proof{position:absolute;margin:0}
+.hook{top:190px;left:80px;right:80px;font:140px/1 var(--f-hook);letter-spacing:0;
+  text-transform:uppercase;color:var(--yellow);text-shadow:8px 8px 0 var(--ink)}
+.caption{top:1350px;left:140px;right:140px;font-size:62px;font-weight:600;text-shadow:var(--shadow)}
+.accent{font:italic 1.5em/.9 var(--f-accent);color:var(--gold);letter-spacing:-.02em}
+.section{top:240px;left:60px;right:60px;font-size:70px;font-weight:700;color:var(--yellow);text-shadow:var(--shadow)}
+.list{top:200px;left:110px;text-align:left;font-size:52px;font-weight:600;line-height:1.7;text-shadow:var(--shadow)}
+.hl{color:var(--yellow)}
+.big{font-size:88px;color:var(--yellow);font-weight:700}
+.callout{font-size:44px;font-weight:600;text-shadow:var(--shadow)} /* set top/left per use */
+.proof{top:140px;left:90px;max-width:560px;max-height:480px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+/* motion: quick pop, no long fades */
+/* Use seekable GSAP pop cues, as shown in resources/template/. */
+
+*{box-sizing:border-box}.scene{position:absolute;inset:0;color:#fff;font-family:var(--f-body);text-align:center;letter-spacing:-.035em;line-height:1.05}.clip{position:absolute;inset:0}
+
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#101827}
+#video-stage{position:absolute;inset:0;transform-origin:50% 52%;z-index:1}
+#video-stage>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#demo-backdrop{position:absolute;inset:0;background:linear-gradient(160deg,#24364b,#101827 70%)}
+#demo-head{position:absolute;left:390px;top:770px;width:300px;height:300px;border-radius:48%;background:#587285}
+#demo-body{position:absolute;left:210px;top:1090px;width:660px;height:760px;border-radius:240px 240px 0 0;background:#344c61}
+#top-scrim{position:absolute;inset:0 0 auto;height:680px;z-index:2;pointer-events:none;background:linear-gradient(to bottom,rgba(0,0,0,.48),transparent)}
+#bottom-scrim{position:absolute;inset:auto 0 0;height:760px;z-index:2;pointer-events:none;background:linear-gradient(to top,rgba(0,0,0,.55),rgba(0,0,0,.62) 60%,transparent)}
+</style></head><body>
+<div id="root" class="reel" data-composition-id="main" data-start="0" data-duration="12" data-width="1080" data-height="1920">
+<div id="video-stage"><!-- FOOTAGE START --><div id="demo-backdrop" data-layout-ignore><div id="demo-head"></div><div id="demo-body"></div></div><!-- FOOTAGE END --></div>
+<div id="top-scrim" data-layout-ignore></div><div id="bottom-scrim" data-layout-ignore></div>
+<!-- DEMO START -->
+<div id="ch1-hook" data-composition-id="ch1-hook" data-composition-src="compositions/ch1-hook.html" data-start="0" data-duration="4" data-track-index="1" data-width="1080" data-height="1920" style="position:absolute;inset:0;z-index:3"></div>
+<div id="ch2-list" data-composition-id="ch2-list" data-composition-src="compositions/ch2-list.html" data-start="4" data-duration="5" data-track-index="1" data-width="1080" data-height="1920" style="position:absolute;inset:0;z-index:3"></div>
+<div id="ch3-close" data-composition-id="ch3-close" data-composition-src="compositions/ch3-close.html" data-start="9" data-duration="3" data-track-index="1" data-width="1080" data-height="1920" style="position:absolute;inset:0;z-index:3"></div>
+<div id="captions" data-track-kind="captions" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="0" data-duration="12" data-track-index="2" data-width="1080" data-height="1920" style="position:absolute;inset:0;z-index:4"></div>
+<!-- DEMO END --></div>
+<script>
+const tl=gsap.timeline({paused:true});
+tl.fromTo('#video-stage',{scale:1},{scale:1.06,duration:.22,ease:'power2.out'},3);
+tl.to('#video-stage',{scale:1,duration:.22,ease:'power2.out'},6);
+tl.to('#video-stage',{scale:1.06,duration:.22,ease:'power2.out'},9);
+window.__timelines=window.__timelines||{};window.__timelines.main=tl;
+</script></body></html>

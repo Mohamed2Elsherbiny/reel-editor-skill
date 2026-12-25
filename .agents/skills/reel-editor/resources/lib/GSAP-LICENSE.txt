@@ -1,0 +1,9 @@
+GSAP 3.12.7 - upstream license notice/reference
+
+Copyright (c) 2008-2025, GreenSock Inc. All rights reserved.
+
+Standard 'no charge' license: https://gsap.com/standard-license. Club GSAP members get more: https://gsap.com/licensing/. Why GreenSock doesn't employ an MIT license: https://gsap.com/why-license/
+
+Source package: https://registry.npmjs.org/gsap/-/gsap-3.12.7.tgz
+The original copyright/license header remains in gsap.min.js.
+Full license terms are at the upstream link above; this notice is not a relicensing or a replacement for those terms.

@@ -1,0 +1,50 @@
+<template><style>@font-face{font-family:'Anton';font-style:normal;font-weight:400;src:url('assets/fonts/anton.woff2') format('woff2')}
+@font-face{font-family:'Inter Tight';font-style:normal;font-weight:100 900;src:url('assets/fonts/inter-tight.woff2') format('woff2')}
+@font-face{font-family:'Instrument Serif';font-style:italic;font-weight:400;src:url('assets/fonts/instrument-serif-italic.woff2') format('woff2')}
+/* REEL STYLE: talking head, 1080x1920, 30fps. Sizes and colours are matched by eye; fonts are lookalikes.
+   EDIT RULES
+   - Open on a .hook title with a few small emoji or cut-out stickers around it.
+   - Captions: 1-4 words per beat, sentence case, one .accent word per phrase at most.
+   - Change something on screen about every 4 s (cut, screenshot, meme, list).
+   - Show proof (headline, job post, profile) in .proof above the head.
+   - Section headers use .section ("#2 Who is Hiring?"); lists build one line at a time.
+   - Keep text off the face. Audio: -14 LUFS. */
+:root{
+  --yellow:#faff00; --gold:#f2d466; --white:#fff; --ink:#000;
+  --f-hook:'Anton',sans-serif; --f-body:'Inter Tight',Helvetica,sans-serif;
+  --f-accent:'Instrument Serif',Georgia,serif;
+  --shadow:0 3px 14px rgba(0,0,0,.45);
+}
+.reel{position:relative;width:1080px;height:1920px;overflow:hidden;color:var(--white);
+  font-family:var(--f-body);text-align:center;letter-spacing:-.035em;line-height:1.05}
+.reel>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hook,.caption,.section,.list,.callout,.proof{position:absolute;margin:0}
+.hook{top:190px;left:80px;right:80px;font:140px/1 var(--f-hook);letter-spacing:0;
+  text-transform:uppercase;color:var(--yellow);text-shadow:8px 8px 0 var(--ink)}
+.caption{top:1350px;left:140px;right:140px;font-size:62px;font-weight:600;text-shadow:var(--shadow)}
+.accent{font:italic 1.5em/.9 var(--f-accent);color:var(--gold);letter-spacing:-.02em}
+.section{top:240px;left:60px;right:60px;font-size:70px;font-weight:700;color:var(--yellow);text-shadow:var(--shadow)}
+.list{top:200px;left:110px;text-align:left;font-size:52px;font-weight:600;line-height:1.7;text-shadow:var(--shadow)}
+.hl{color:var(--yellow)}
+.big{font-size:88px;color:var(--yellow);font-weight:700}
+.callout{font-size:44px;font-weight:600;text-shadow:var(--shadow)} /* set top/left per use */
+.proof{top:140px;left:90px;max-width:560px;max-height:480px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+/* motion: quick pop, no long fades */
+/* Use seekable GSAP pop cues, as shown in resources/template/. */
+
+*{box-sizing:border-box}#root{position:absolute;inset:0;color:#fff;font-family:var(--f-body);text-align:center;letter-spacing:-.035em;line-height:1.05}.clip{position:absolute;inset:0}
+#list-heading{top:320px;font-size:64px}#story-list{top:440px;left:170px;right:180px;font-size:50px}</style>
+<div id="root" data-composition-id="ch2-list" data-width="1080" data-height="1920">
+<div id="ch2-list-group-1" class="clip" data-start="0" data-duration="5"><h2 id="list-heading" class="section">#1 Keep it clear</h2></div>
+<div id="ch2-list-group-2" class="clip" data-start=".5" data-duration="4.5"><div id="story-list" class="list">
+<div id="story-one"><span class="hl">One</span> strong idea</div><div id="story-two"><span class="hl">Short</span> readable captions</div><div id="story-three"><span class="hl">A clear</span> next step</div></div></div>
+</div>
+<script>
+const tl=gsap.timeline({paused:true});
+
+for(const [target,time] of [['#list-heading',0],['#story-one',.5],['#story-two',1.6],['#story-three',2.7]]){
+tl.fromTo(target,{scale:.85,opacity:0},{scale:1,opacity:1,duration:.18,ease:'power2.out'},time);}
+tl.to(['#list-heading','#story-one','#story-two','#story-three'],{opacity:0,duration:.12,immediateRender:false},4.88);
+
+window.__timelines=window.__timelines||{};window.__timelines["ch2-list"]=tl;
+</script></template>
