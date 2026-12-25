@@ -34,10 +34,10 @@ model. A chat-only LLM without those execution tools cannot run the editor.
 
 ### Option A: Open the cloned repository
 
-Replace `YOUR-USERNAME` with the GitHub owner of your copy:
+Clone the repository:
 
 ```sh
-git clone "https://github.com/YOUR-USERNAME/reel-editor-skill.git"
+git clone "https://github.com/aliibtisam1001/reel-editor-skill.git"
 cd reel-editor-skill
 npm install
 python .agents/skills/reel-editor/scripts/reel.py doctor

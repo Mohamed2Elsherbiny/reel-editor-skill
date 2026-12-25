@@ -9,5 +9,15 @@
   },
   "dependencies": {
     "hyperframes": "0.10.65"
+  },
+  "author": "aliibtisam1001",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aliibtisam1001/reel-editor-skill.git",
+    "directory": ".agents/skills/reel-editor"
+  },
+  "homepage": "https://github.com/aliibtisam1001/reel-editor-skill#readme",
+  "bugs": {
+    "url": "https://github.com/aliibtisam1001/reel-editor-skill/issues"
   }
 }

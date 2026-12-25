@@ -4,7 +4,15 @@
   "private": true,
   "description": "Portable AI-agent skill for turning talking-head videos into captioned vertical reels with speech-timed zooms and animations.",
   "license": "MIT",
-  "keywords": ["agent-skill", "video-editing", "reels", "hyperframes", "ffmpeg", "gsap", "captions"],
+  "keywords": [
+    "agent-skill",
+    "video-editing",
+    "reels",
+    "hyperframes",
+    "ffmpeg",
+    "gsap",
+    "captions"
+  ],
   "engines": {
     "node": ">=22.19.0"
   },
@@ -15,5 +23,14 @@
     "doctor": "python .agents/skills/reel-editor/scripts/reel.py doctor",
     "test": "python -m unittest discover -s tests",
     "package:skill": "python scripts/package_skill.py"
+  },
+  "author": "aliibtisam1001",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aliibtisam1001/reel-editor-skill.git"
+  },
+  "homepage": "https://github.com/aliibtisam1001/reel-editor-skill#readme",
+  "bugs": {
+    "url": "https://github.com/aliibtisam1001/reel-editor-skill/issues"
   }
 }

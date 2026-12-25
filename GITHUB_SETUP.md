@@ -1,10 +1,15 @@
-# Publish Reel Editor Skill
+# Reel Editor Skill on GitHub
+
+Repository: https://github.com/aliibtisam1001/reel-editor-skill
+
+Use the settings below for this project or adapt the owner when publishing a fork.
 
 ## Recommended repository information
 
 | Setting | Value |
 | --- | --- |
 | Repository name | `reel-editor-skill` |
+| Owner | `aliibtisam1001` |
 | Display title | Reel Editor Skill |
 | Description | Portable AI-agent skill for turning talking-head videos into captioned vertical reels with speech-timed zooms and animations. |
 | Visibility | Public |
@@ -22,9 +27,9 @@ agent-skill ai-agents video-editing reels short-form-video hyperframes ffmpeg gs
 
 The repository name identifies the project. The portable skill folder is still
 named `reel-editor`, and users ask their agent to use the `reel-editor` skill.
-Repository-name availability has not been checked for a particular owner.
+The repository above is the configured upstream. Use your own account or organization for a fork.
 
-## Create the empty GitHub repository
+## Create a repository for your own copy
 
 1. Open [GitHub's new repository page](https://github.com/new) and select the
    account or organization where you want to host this project.
@@ -36,26 +41,25 @@ This follows GitHub's [instructions for adding an existing local repository](htt
 
 ## Push the prepared local repository
 
-Open a terminal in this local `reel-editor` folder. Replace `YOUR-USERNAME` with
-the owner selected above (which may be an organization):
+Open a terminal in the local repository folder. These commands use the upstream
+owner; substitute your own account or organization when publishing a fork:
 
 ```sh
 git status
 git log -1 --oneline
-git remote add origin https://github.com/YOUR-USERNAME/reel-editor-skill.git
+git remote add origin https://github.com/aliibtisam1001/reel-editor-skill.git
 git remote -v
 git push -u origin main
 ```
 
-An initial local commit is prepared with this package; no remote or push is
-performed by these preparation instructions. If starting again from an
+The project includes a prepared local history. These commands publish changes
+only when you run them. If starting again from an
 uncommitted ZIP copy, run `git init -b main`, `git add .`, and
 `git commit -m "Initial release of Reel Editor Skill"` first.
 
 Authenticate through Git's normal GitHub sign-in flow if prompted. Do not put
 access tokens in repository files or remote URLs. If `origin` already exists,
-inspect `git remote -v` before changing it. After publishing, replace the
-`YOUR-USERNAME` placeholder in README.md with the actual owner.
+inspect `git remote -v` before changing it. For a fork, update the README clone URL and package repository metadata to your chosen owner.
 
 ## Set up the project page
 
