@@ -1,12 +1,13 @@
 # Starter tasks
 
-These are small contribution ideas, not filed or assigned GitHub issues. Search
+These four starter tasks are tracked as GitHub issues labeled `good first issue`.
+Follow each issue link to check its current status and comment if you would like
+to work on it. For a different idea, search
 [existing issues](https://github.com/aliibtisam1001/reel-editor-skill/issues)
-before starting, then open a [feature or starter-task issue](https://github.com/aliibtisam1001/reel-editor-skill/issues/new?template=feature_request.md)
-with the task title and intended scope. Maintainers can label a scoped issue
-`good first issue` when it is ready for a contributor.
+before opening a [feature or starter-task issue](https://github.com/aliibtisam1001/reel-editor-skill/issues/new?template=feature_request.md)
+with your proposed scope.
 
-## 1. Verify the released ZIP in Claude Code
+## 1. [Verify the released ZIP in Claude Code](https://github.com/aliibtisam1001/reel-editor-skill/issues/1)
 
 Scope: one agent version and one operating system; no editor feature work.
 
@@ -20,7 +21,7 @@ Acceptance criteria:
 A spoken edit is useful extra coverage, but mark it untested if not performed.
 An honest failure report also completes this investigation.
 
-## 2. Verify the released ZIP in Cursor
+## 2. [Verify the released ZIP in Cursor](https://github.com/aliibtisam1001/reel-editor-skill/issues/2)
 
 Scope: repeat the same checklist for one Cursor version and one operating system.
 
@@ -31,7 +32,7 @@ Acceptance criteria:
 - File a compatibility report separating agent behavior from CLI-only checks.
 - Propose a small README correction if the documented steps differ from observed behavior.
 
-## 3. Document a tested macOS setup
+## 3. [Document a tested macOS setup](https://github.com/aliibtisam1001/reel-editor-skill/issues/3)
 
 Scope: a short README addition; no installer or dependency changes.
 
@@ -44,7 +45,7 @@ Acceptance criteria:
 
 Do not claim a clean machine if existing software or caches were reused.
 
-## 4. Write a short demo walkthrough
+## 4. [Write a short demo walkthrough](https://github.com/aliibtisam1001/reel-editor-skill/issues/4)
 
 Scope: a documentation page showing how to reproduce the included silent sample.
 

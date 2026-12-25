@@ -8,10 +8,10 @@ The repository is named `reel-editor-skill`; the installed skill remains named
 ## Find a first contribution
 
 Start with the [small starter tasks](docs/GOOD_FIRST_ISSUES.md): verify a coding
-agent, document macOS setup, or write a reproducible demo walkthrough. Search
-existing issues before opening a new one, and mention which task you plan to try.
-These task ideas become tracked work when someone opens an issue; they are not
-already assigned.
+agent, document macOS setup, or write a reproducible demo walkthrough. Each task
+links to its GitHub issue; check its current status and comment there to
+coordinate work. For a new task, search existing issues before opening one and
+describe the scope you plan to try.
 
 Use the [issue chooser](https://github.com/aliibtisam1001/reel-editor-skill/issues/new/choose)
 for a bug report, feature/starter task, or agent compatibility report. For an
