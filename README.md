@@ -213,6 +213,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development checks and
 [GITHUB_SETUP.md](GITHUB_SETUP.md) for repository name, description, topics,
 creation settings, and push commands.
 
+New contributors can pick a [small starter task](docs/GOOD_FIRST_ISSUES.md),
+follow the [agent compatibility checklist](docs/AGENT_COMPATIBILITY.md), or
+[open an issue](https://github.com/aliibtisam1001/reel-editor-skill/issues/new/choose)
+using the bug, feature, or compatibility template. Reports from other coding
+agents are welcome, including failures and partial results.
+
 Build an installable skill archive with:
 
 ```sh
