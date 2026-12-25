@@ -136,7 +136,8 @@ class PortableSkillTests(unittest.TestCase):
             proc = subprocess.run([sys.executable, str(standalone / "scripts/reel.py"), "sample", str(work)],
                                   cwd=temp, check=True, capture_output=True, text=True)
             result = json.loads(proc.stdout)
-            self.assertEqual(Path(result["hf_app"]), work / "hf_app")
+            # Windows runners can use an 8.3 alias for the same temp directory.
+            self.assertTrue(Path(result["hf_app"]).samefile(work / "hf_app"))
             self.assertEqual((work / "hf_app/LICENSE").read_bytes(), (standalone / "LICENSE").read_bytes())
             self.assertTrue((work / "hf_app/compositions/ch1-hook.html").is_file())
 
