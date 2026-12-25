@@ -226,6 +226,7 @@ into a supported agent's skill location, then run its `setup` command. The
 archive builder is also available as `npm run package:skill`.
 
 The GitHub workflow runs the regression suite on Linux and Windows with Python
-3.10 and 3.12, and checks that the skill archive builds. The FFmpeg audio test
-runs when FFmpeg/FFprobe are available; Linux CI installs them. Browser rendering
+3.10 and 3.12, and checks that the skill archive builds. CI installs FFmpeg on
+both operating systems and verifies that FFmpeg and FFprobe are available before
+running the tests, including the audio normalization check. Browser rendering
 and ASR are separate local checks. Hosted CI results appear only after pushing.
