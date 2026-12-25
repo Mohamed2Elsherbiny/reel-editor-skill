@@ -67,26 +67,81 @@ For Windows, use your video's full Windows path inside the quotes.
 ### Option B: Install it as a skill in another agent
 
 1. Download the [v1.0.0 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.0/reel-editor-skill-1.0.0.zip), extract it, and copy the included `reel-editor/` folder
-   into the skill location supported by your agent. If using a clone instead,
-   copy `.agents/skills/reel-editor/`. Keep `SKILL.md`, `scripts/`, `references/`,
-   `resources/`, `LICENSE`, `package.json`, and `package-lock.json` together.
-2. Follow that agent's procedure for loading or reloading installed skills.
-3. Replace `<skill_dir>` below with the absolute path to the copied folder:
+   into your agent's skill location. If using a clone instead, copy
+   `.agents/skills/reel-editor/`. Copy the entire folder, including `SKILL.md`,
+   `scripts/`, `references/`, `resources/`, `LICENSE`, `package.json`, and
+   `package-lock.json`.
+2. Choose one installation location from your agent's documentation. These are
+   project-level examples, relative to the root of **your video project**:
+
+   | Coding agent | Copy the folder to | Installation documentation |
+   | --- | --- | --- |
+   | Claude Code | `.claude/skills/reel-editor/` | [Claude Code skills](https://code.claude.com/docs/en/skills) |
+   | Cursor | `.cursor/skills/reel-editor/` | [Cursor skills](https://cursor.com/docs/context/skills) |
+   | GitHub Copilot in VS Code agent mode | `.github/skills/reel-editor/` | [Copilot skills](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills) |
+
+   For other agents, use their documented skill directory. If skill discovery
+   is unavailable, keep the folder in any writable location and ask the agent
+   to read its `SKILL.md` explicitly. These directory examples follow the linked
+   documentation; their installation interfaces were not part of our test.
+3. Confirm that `SKILL.md` is directly inside the installed `reel-editor/`
+   folder, with no extra `reel-editor/reel-editor/` nesting. Replace
+   `<skill_dir>` below with that folder's **absolute path**, then run these
+   commands from any terminal directory:
 
    ```sh
    python "<skill_dir>/scripts/reel.py" setup
    python "<skill_dir>/scripts/reel.py" doctor
    ```
 
-4. Ask the agent to use the `reel-editor` skill with your local video path. If it
-   does not discover the skill automatically, ask it to read the copied
-   `SKILL.md` explicitly.
+   `setup` installs the pinned Hyperframes CLI inside the skill folder. Check
+   that `doctor` reports `"ok": true`. On Windows, a path such as
+   `C:/Videos/my-project/.claude/skills/reel-editor` works inside the quotes.
+4. Open your video project in the agent and start a new session or reload skills
+   as required by that agent. Use this prompt with your own absolute paths:
+
+   ```text
+   Read "<skill_dir>/SKILL.md" and follow its references to edit my video:
+   "<absolute-path-to-my-video.mov>"
+
+   Keep the work in "<absolute-path-to-a-new-work-directory>" and save the
+   final MP4 to "<absolute-path-to-a-new-output.mp4>".
+   ```
+
+   The skill includes speech-timed zooms and animations by default. Give the
+   agent access to the input video, work/output directories, and installed
+   skill. If it cannot inspect speech, provide a timed transcript or use the
+   optional local transcription workflow described in `SKILL.md`.
 
 The copied skill is self-contained; it does not need the rest of this repository
-or the original reel projects. `setup` installs the pinned Hyperframes CLI inside
-that skill folder. Use a writable installation location.
+or the author's `scraping` folder or original reel projects. Use a writable
+installation location. Initial dependency and browser downloads need internet
+access; subsequent edits use the installed local assets and tools.
 
 **Use either installation option. You do not need to install both.**
+
+### Tested standalone installation
+
+The public **v1.0.0 release ZIP** passed a standalone test on Windows, extracted
+into a new folder outside the original workspace. The test used an empty npm
+cache, isolated process profile/cache settings, the skill-local Hyperframes
+installation, and a freshly downloaded browser. No original reel projects or
+files from `scraping` were used as inputs.
+
+| Check | Result |
+| --- | --- |
+| Download, extract, `setup`, and `doctor` | Passed |
+| Bundled sample: create, browser verification, and render | Passed |
+| Original synthetic speech video: preparation and agent-authored captions, zooms, and animations | Passed |
+| Copy the authored project to a different folder containing spaces, then render | Passed |
+| Spoken output | 1080 x 1920, 30 fps, 10.7 seconds; stereo AAC at 48 kHz; -14.5 LUFS |
+
+Test prerequisites were Python 3.12.10, Node.js 26.13.1, and FFmpeg 9.1 on an
+existing Windows installation; this was not a fresh operating-system VM. Codex
+followed the downloaded skill using synthetic speech and a supplied phrase-timed
+transcript. Other agents' discovery interfaces, optional ASR installation, and
+real-human face detection were not tested. The speech edit had one reviewed
+caption-density advisory and no runtime, layout, or contrast errors.
 
 ## 3. What happens when you request an edit
 
@@ -107,18 +162,31 @@ command when the agent cannot inspect audio directly.
 
 ## Try it without your own video
 
-From the repository root:
+After setup, test your standalone installation from any working directory.
+Replace `<skill_dir>` with the installed skill's absolute path, and `<work_dir>`
+and `<output.mp4>` with **new absolute paths** in your video workspace:
 
 ```sh
-python .agents/skills/reel-editor/scripts/reel.py sample reel_work/sample
-python .agents/skills/reel-editor/scripts/reel.py verify reel_work/sample "0.2,2,4.5,7.5,10.5"
-python .agents/skills/reel-editor/scripts/reel.py render reel_work/sample renders/sample.mp4
+python "<skill_dir>/scripts/reel.py" sample "<work_dir>"
+python "<skill_dir>/scripts/reel.py" verify "<work_dir>" "0.2,2,4.5,7.5,10.5"
+python "<skill_dir>/scripts/reel.py" render "<work_dir>" "<output.mp4>"
 ```
 
 This creates a 12-second silent demonstration with fictional captions and a
-placeholder presenter. Choose new work/output names when running it again;
-existing projects and output files are preserved. For a standalone skill,
-replace `.agents/skills/reel-editor` with its installed absolute path.
+placeholder presenter. Expect `check-report.json`, snapshots under
+`<work_dir>/hf_app/snapshots/`, and a `render-report.json` confirming the output
+dimensions and frame rate. Silent audio is expected for this sample.
+
+For a cloned repository, `<skill_dir>` is its `.agents/skills/reel-editor`
+directory; you can use `reel_work/sample` and `renders/sample.mp4` as relative
+work/output paths when running from the repository root. Choose new paths when
+running it again; existing projects and output files are preserved.
+
+If setup cannot find Python, Node.js, FFmpeg, or FFprobe, fix PATH and reopen the
+terminal. If `doctor` still reports a missing Hyperframes CLI, rerun `setup` in a
+writable skill directory with internet access. First browser use may also need a
+download. If the agent does not load the skill, use the explicit `SKILL.md`
+prompt above and confirm that it can execute local commands.
 
 ## Useful notes
 
