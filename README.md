@@ -1,10 +1,16 @@
 # Reel Editor Skill
 
+[![Tests](https://github.com/aliibtisam1001/reel-editor-skill/actions/workflows/tests.yml/badge.svg?branch=main&event=push)](https://github.com/aliibtisam1001/reel-editor-skill/actions/workflows/tests.yml)
+
 A portable AI-agent skill that turns talking-head videos into vertical reels with
 animated titles, short captions, highlighted words, lists, and graphics.
 
 The agent understands the speech and writes the edit. The Python helper prepares
 the footage, checks the layout, and renders the MP4.
+
+**[Download the v1.0.0 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.0/reel-editor-skill-1.0.0.zip)** (~165 KB) · [Release notes](https://github.com/aliibtisam1001/reel-editor-skill/releases/tag/v1.0.0)
+
+Extract the ZIP and follow the [standalone skill setup](#option-b-install-it-as-a-skill-in-another-agent) below.
 
 **Output target:** 1080 x 1920, 30 fps, speech near -14 LUFS.
 
@@ -60,8 +66,9 @@ For Windows, use your video's full Windows path inside the quotes.
 
 ### Option B: Install it as a skill in another agent
 
-1. Copy the entire `.agents/skills/reel-editor/` folder into the skill location
-   supported by your agent. Keep `SKILL.md`, `scripts/`, `references/`,
+1. Download the [v1.0.0 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.0/reel-editor-skill-1.0.0.zip), extract it, and copy the included `reel-editor/` folder
+   into the skill location supported by your agent. If using a clone instead,
+   copy `.agents/skills/reel-editor/`. Keep `SKILL.md`, `scripts/`, `references/`,
    `resources/`, `LICENSE`, `package.json`, and `package-lock.json` together.
 2. Follow that agent's procedure for loading or reloading installed skills.
 3. Replace `<skill_dir>` below with the absolute path to the copied folder:
