@@ -8,7 +8,7 @@ animated titles, short captions, highlighted words, lists, and graphics.
 The agent understands the speech and writes the edit. The Python helper prepares
 the footage, checks the layout, and renders the MP4.
 
-**[Download the v1.0.0 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.0/reel-editor-skill-1.0.0.zip)** (~165 KB) · [Release notes](https://github.com/aliibtisam1001/reel-editor-skill/releases/tag/v1.0.0)
+**[Download the v1.0.1 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.1/reel-editor-skill-1.0.1.zip)** (~165 KB) · [Release notes](https://github.com/aliibtisam1001/reel-editor-skill/releases/tag/v1.0.1)
 
 Extract the ZIP and follow the [standalone skill setup](#option-b-install-it-as-a-skill-in-another-agent) below.
 
@@ -55,9 +55,9 @@ the extracted repository folder, and run the last two commands.
 Check that `doctor` reports `"ok": true`. `doctor` also includes a `next_steps`
 list with setup hints for missing or unsupported Node.js, FFmpeg, FFprobe, the
 pinned HyperFrames CLI, or an incomplete skill bundle; the list is empty when
-`ok` is true. These hints are available in the current source; the published
-v1.0.0 ZIP predates the `next_steps` field. Then open this folder in your coding
-agent and give it this prompt, replacing the video path:
+`ok` is true. The `next_steps` field is included in v1.0.1 and newer. Then open
+this folder in your coding agent and give it this prompt, replacing the video
+path:
 
 ```text
 Read .agents/skills/reel-editor/SKILL.md and use it to edit my video:
@@ -70,7 +70,7 @@ For Windows, use your video's full Windows path inside the quotes.
 
 ### Option B: Install it as a skill in another agent
 
-1. Download the [v1.0.0 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.0/reel-editor-skill-1.0.0.zip), extract it, and copy the included `reel-editor/` folder
+1. Download the [v1.0.1 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.1/reel-editor-skill-1.0.1.zip), extract it, and copy the included `reel-editor/` folder
    into your agent's skill location. If using a clone instead, copy
    `.agents/skills/reel-editor/`. Copy the entire folder, including `SKILL.md`,
    `scripts/`, `references/`, `resources/`, `LICENSE`, `package.json`, and
@@ -125,6 +125,17 @@ access; subsequent edits use the installed local assets and tools.
 **Use either installation option. You do not need to install both.**
 
 ### Tested standalone installation
+
+**v1.0.1 ZIP check:** The packaged skill passed installation in a fresh Windows
+temporary folder outside this repository, with empty npm/application caches.
+`doctor` supplied setup hints before installation and reported `ok: true` with
+`next_steps: []` afterward, using the skill-local CLI. Sample creation, browser
+verification, and rendering passed; the silent demo exported at 1080 x 1920,
+30 fps, for 12 seconds. Python, Node.js, and FFmpeg/FFprobe were installed
+prerequisites; this was not a fresh OS or another agent's UI test. ASR and a new
+spoken edit were not tested for this release.
+
+#### Earlier v1.0.0 spoken-edit check
 
 The public **v1.0.0 release ZIP** passed a standalone test on Windows, extracted
 into a new folder outside the original workspace. The test used an empty npm
@@ -242,7 +253,7 @@ Build an installable skill archive with:
 python scripts/package_skill.py
 ```
 
-This writes `dist/reel-editor-skill-1.0.0.zip`, containing the `reel-editor/`
+This writes `dist/reel-editor-skill-1.0.1.zip`, containing the `reel-editor/`
 skill folder with instructions, scripts, local assets, manifests, and licenses.
 Dependencies, personal media, caches, and test work are excluded. Extract it
 into a supported agent's skill location, then run its `setup` command. The

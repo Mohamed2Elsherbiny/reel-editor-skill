@@ -68,24 +68,27 @@ Keep Issues enabled for feedback. The included Tests workflow runs after the
 first push; its hosted results have not run while the repository is local.
 Local browser/render checks are documented in README.md and CONTRIBUTING.md.
 
-## Optional first release
+## Publish a release
 
-Build the standalone skill archive locally:
+The current release is **v1.0.1**; the first release remains v1.0.0.
+Keep the root and installed-skill package versions and lockfile metadata in sync,
+then run the regression suite and build the archive:
 
 ```sh
+python -m unittest discover -s tests -v
 python scripts/package_skill.py
 ```
 
-Create a GitHub release tagged `v1.0.0` from `main`, titled
-**Reel Editor Skill v1.0.0**, and attach `dist/reel-editor-skill-1.0.0.zip`.
+Check the ZIP in an independent installation, commit/push the release changes,
+and wait for all Tests jobs on that commit to pass. Create a GitHub release tagged
+`v1.0.1` at that exact validated commit, titled **Reel Editor Skill v1.0.1**, and
+attach `dist/reel-editor-skill-1.0.1.zip`.
+
 The archive contains one `reel-editor/` skill folder and excludes dependencies,
-private footage, working files, and caches.
+private footage, working files, and caches. Verify the public download's checksum
+against the tested archive and update active installation links for each release.
+Preserve older release assets and version-specific test records.
 
-Suggested release notes:
-
-> First release of the portable Reel Editor skill. Includes speech-timed zoom
-> and animation guidance, short accented captions, local fonts and stickers,
-> HDR preparation, stereo loudness normalization, browser checks, and MP4 export.
-> Requires a coding agent with local execution/media access, Python 3.10+,
-> Node.js 22.19+, and FFmpeg/FFprobe. The agent authors the edit; the Python
-> helper handles preparation, checking, and rendering.
+The v1.0.1 release adds actionable `doctor.next_steps` setup hints and their
+regression coverage, along with updated installation/contribution documentation.
+The agent authors the edit; the Python helper prepares, checks, and renders it.
