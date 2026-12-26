@@ -221,6 +221,18 @@ follow the [agent compatibility checklist](docs/AGENT_COMPATIBILITY.md), or
 using the bug, feature, or compatibility template. Reports from other coding
 agents are welcome, including failures and partial results.
 
+Five new starter issues are available:
+
+- [#7: Verify GitHub Copilot for VS Code compatibility](https://github.com/aliibtisam1001/reel-editor-skill/issues/7).
+- [#8: Document a tested Ubuntu standalone setup](https://github.com/aliibtisam1001/reel-editor-skill/issues/8).
+- [#9: Test installed paths with spaces and Unicode](https://github.com/aliibtisam1001/reel-editor-skill/issues/9).
+- [#10: Document editing with a supplied timed transcript](https://github.com/aliibtisam1001/reel-editor-skill/issues/10).
+- [#11: Add actionable setup hints to doctor output](https://github.com/aliibtisam1001/reel-editor-skill/issues/11).
+
+All five are labeled `good first issue` and `help wanted`. Follow the issue links
+for current status, or read the [starter-task page](docs/GOOD_FIRST_ISSUES.md) for
+scope, acceptance criteria, the existing compatibility tasks, and completed work.
+
 Build an installable skill archive with:
 
 ```sh
