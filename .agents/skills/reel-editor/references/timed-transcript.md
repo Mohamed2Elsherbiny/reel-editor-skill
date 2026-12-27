@@ -27,7 +27,8 @@ is the first frame. `prep` does not trim the video, so the same times apply to
 the prepared footage. If the transcript was made from a longer or differently
 cut version, correct its times first.
 
-A gap between phrases is a pause. Phrase times show when a whole phrase is
+A gap between phrase timestamps means no words are annotated in that interval;
+it does not by itself prove silence. Phrase times show when a whole phrase is
 spoken, not when each word is.
 
 ## Example prompt
@@ -58,7 +59,8 @@ supplies only the words and their timing.
 Run `prep` first, then read `duration` from `<work_dir>/prep.json`. The agent
 makes these checks itself; no `reel.py` command does them:
 
-1. **No negative times.** Every start is `0` or later.
+1. **Finite, non-negative times.** Every start and end is a finite number, and
+   every start is `0` or later.
 2. **Each phrase ends after it starts.**
 3. **Phrases are in order and do not overlap.** Each one starts when the previous
    one ends, or later.
@@ -97,5 +99,5 @@ Do not claim to have heard emphasis.
 A transcript also says nothing about the picture. Still inspect the frame grid,
 run `verify`, and review the contact sheets for face overlap, readability, and
 framing. Check that icons and cards do not cover the captions; `verify` can pass
-even when they do. Still frames cannot confirm audio sync, so if the agent could not
-listen to the result, say so and ask the user to play the final MP4.
+even when they do. Still frames cannot confirm audio sync, so if the agent could
+not listen to the result, say so and ask the user to play the final MP4.

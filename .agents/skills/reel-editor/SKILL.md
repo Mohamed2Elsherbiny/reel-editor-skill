@@ -111,6 +111,9 @@ host's normal permission flow for processes, downloads, and media access.
    particularly face overlap, safe zones, contrast, and closing holds.
    Confirm that zooms and reveals match the actual spoken phrases and that
    animated captions remain readable at their peak scale.
+   Check that icons, stickers, and cards do not cover captions throughout their
+   entrances, holds, and exits; a passing `verify` report does not rule out
+   these overlaps. Move, shrink, or remove graphics that obscure the words.
    Recheck after HTML/CSS/timing changes; lint alone does not establish quality.
 
 5. Render to a NEW output filename:
