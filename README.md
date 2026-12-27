@@ -8,7 +8,7 @@ animated titles, short captions, highlighted words, lists, and graphics.
 The agent understands the speech and writes the edit. The Python helper prepares
 the footage, checks the layout, and renders the MP4.
 
-**[Download the v1.0.2 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.2/reel-editor-skill-1.0.2.zip)** (~168 KB) · [Release notes](https://github.com/aliibtisam1001/reel-editor-skill/releases/tag/v1.0.2)
+**[Download the v1.0.3 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.3/reel-editor-skill-1.0.3.zip)** (~169 KB) · [Release notes](https://github.com/aliibtisam1001/reel-editor-skill/releases/tag/v1.0.3)
 
 Extract the ZIP and follow the [standalone skill setup](#option-b-install-it-as-a-skill-in-another-agent) below.
 
@@ -70,7 +70,7 @@ For Windows, use your video's full Windows path inside the quotes.
 
 ### Option B: Install it as a skill in another agent
 
-1. Download the [v1.0.2 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.2/reel-editor-skill-1.0.2.zip), extract it, and copy the included `reel-editor/` folder
+1. Download the [v1.0.3 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.3/reel-editor-skill-1.0.3.zip), extract it, and copy the included `reel-editor/` folder
    into your agent's skill location. If using a clone instead, copy
    `.agents/skills/reel-editor/`. Copy the entire folder, including `SKILL.md`,
    `scripts/`, `references/`, `resources/`, `LICENSE`, `package.json`, and
@@ -126,7 +126,20 @@ access; subsequent edits use the installed local assets and tools.
 
 ### Tested standalone installation
 
-**v1.0.2 ZIP check:** The ZIP passed installation in a new Windows folder
+**v1.0.3 ZIP check:** The exact ZIP passed installation in a new Windows
+folder outside this repository, with a fresh application profile and empty npm
+cache. `setup` installed the pinned skill-local CLI, and `doctor` reported ready.
+Compact preparation passed on a synthetic silent input. The bundled sample
+passed full browser verification and compact rendering at 1080 x 1920, 30 fps,
+for 12 seconds. Complete reports were retained on disk, and all 30 packaged
+files and reference links were checked.
+
+The test used existing Python/Node.js, FFmpeg/FFprobe, and installed Google Chrome
+selected with `HYPERFRAMES_BROWSER_PATH`. Other agents' discovery interfaces,
+automatic browser download, optional ASR, and a new spoken edit were not retested
+for v1.0.3.
+
+**Earlier v1.0.2 ZIP check:** The ZIP passed installation in a new Windows folder
 outside this repository, using a fresh application profile and empty npm cache.
 `setup` installed the skill-local CLI, and `doctor` reported `ok: true` with no
 next steps. Sample creation, full browser verification, and a 12-second silent
@@ -241,11 +254,11 @@ not appear while the first render prepares its browser. If the agent does not
 load the skill, use the explicit `SKILL.md` prompt above and confirm that it can
 execute local commands.
 
-## Token-efficient editing (current source)
+## Token-efficient editing
 
-The current source supports `--compact` for preparation, verification, and
-rendering. Use a clone or newly built skill archive; the published v1.0.2 ZIP
-predates this option.
+Starting with v1.0.3, the released skill ZIP supports `--compact` for preparation,
+verification, and rendering. The skill also guides the agent to reuse prepared
+work and make targeted edits.
 
 ```sh
 python "<skill_dir>/scripts/reel.py" prep "<input_video>" "<work_dir>" --compact
@@ -323,7 +336,7 @@ Build an installable skill archive with:
 python scripts/package_skill.py
 ```
 
-This writes `dist/reel-editor-skill-1.0.2.zip`, containing the `reel-editor/`
+This writes `dist/reel-editor-skill-1.0.3.zip`, containing the `reel-editor/`
 skill folder with instructions, scripts, local assets, manifests, and licenses.
 Dependencies, personal media, caches, and test work are excluded. Extract it
 into a supported agent's skill location, then run its `setup` command. The
