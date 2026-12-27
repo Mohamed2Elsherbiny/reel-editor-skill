@@ -2,7 +2,7 @@
 
 Pick an [open starter issue](https://github.com/aliibtisam1001/reel-editor-skill/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22)
 and comment there to coordinate work. Check the issue's current status before
-starting. The latest open tasks (#7-#10) are labeled `good first issue` and
+starting. Tasks #7-#10 and #13 are labeled `good first issue` and
 `help wanted`, with `documentation` or `enhancement` labels for their scope.
 
 For a different idea, search
@@ -96,6 +96,29 @@ Acceptance criteria:
 
 Keep the example synthetic and inline. The current optional ASR workflow stays
 unchanged; do not commit real transcripts, recordings, or generated work.
+
+### [#13 - Verify v1.0.1 automatic skill discovery in other coding agents](https://github.com/aliibtisam1001/reel-editor-skill/issues/13)
+
+Scope: test one actual non-Codex agent version on one operating system using the
+[public v1.0.1 ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.1/reel-editor-skill-1.0.1.zip).
+Standalone helper checks and relocation into a skill directory do not establish
+that an agent discovers or activates the skill automatically.
+
+Acceptance criteria:
+
+- Install in an independent workspace using the host's supported installation/reload steps; link the official instructions used.
+- Record the date, agent version/mode, OS, prerequisite versions, directory pattern, and any reused caches or existing browser.
+- Test a fresh agent session before explicitly loading `SKILL.md`. Report skill listing, automatic activation, explicit skill invocation, and manual file loading separately.
+- Run setup, doctor, sample, verify, and render through the agent; inspect the contact sheet/export and distinguish agent actions from direct terminal checks.
+- Post reproducible results using the [compatibility checklist](AGENT_COMPATIBILITY.md), including failures, workarounds, and untested capabilities. Propose a documentation correction if needed.
+
+Coordinate with the existing [Claude Code task (#1)](https://github.com/aliibtisam1001/reel-editor-skill/issues/1),
+[Cursor task (#2)](https://github.com/aliibtisam1001/reel-editor-skill/issues/2), and
+[Copilot task (#7)](https://github.com/aliibtisam1001/reel-editor-skill/issues/7),
+and link existing reports rather than repeating an investigation. This is a
+verification gap, not a confirmed discovery bug. One tested agent is a useful
+first contribution; leave other agents and spoken editing unverified unless
+actually tested.
 
 ## Completed starter tasks
 
