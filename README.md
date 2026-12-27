@@ -8,7 +8,7 @@ animated titles, short captions, highlighted words, lists, and graphics.
 The agent understands the speech and writes the edit. The Python helper prepares
 the footage, checks the layout, and renders the MP4.
 
-**[Download the v1.0.1 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.1/reel-editor-skill-1.0.1.zip)** (~165 KB) · [Release notes](https://github.com/aliibtisam1001/reel-editor-skill/releases/tag/v1.0.1)
+**[Download the v1.0.2 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.2/reel-editor-skill-1.0.2.zip)** (~168 KB) · [Release notes](https://github.com/aliibtisam1001/reel-editor-skill/releases/tag/v1.0.2)
 
 Extract the ZIP and follow the [standalone skill setup](#option-b-install-it-as-a-skill-in-another-agent) below.
 
@@ -70,7 +70,7 @@ For Windows, use your video's full Windows path inside the quotes.
 
 ### Option B: Install it as a skill in another agent
 
-1. Download the [v1.0.1 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.1/reel-editor-skill-1.0.1.zip), extract it, and copy the included `reel-editor/` folder
+1. Download the [v1.0.2 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.2/reel-editor-skill-1.0.2.zip), extract it, and copy the included `reel-editor/` folder
    into your agent's skill location. If using a clone instead, copy
    `.agents/skills/reel-editor/`. Copy the entire folder, including `SKILL.md`,
    `scripts/`, `references/`, `resources/`, `LICENSE`, `package.json`, and
@@ -126,7 +126,19 @@ access; subsequent edits use the installed local assets and tools.
 
 ### Tested standalone installation
 
-**v1.0.1 ZIP check:** The packaged skill passed installation in a fresh Windows
+**v1.0.2 ZIP check:** The ZIP passed installation in a new Windows folder
+outside this repository, using a fresh application profile and empty npm cache.
+`setup` installed the skill-local CLI, and `doctor` reported `ok: true` with no
+next steps. Sample creation, full browser verification, and a 12-second silent
+1080 x 1920 / 30 fps render passed. All 30 packaged files and the bundled
+transcript-guide links were checked.
+
+The test used existing Python 3.12.10, Node.js 26.13.1, FFmpeg/FFprobe 9.1,
+and Google Chrome selected with `HYPERFRAMES_BROWSER_PATH` on an existing
+Windows installation. Other agents' discovery interfaces, automatic browser
+download, optional ASR, and a new spoken edit were not retested for v1.0.2.
+
+**Earlier v1.0.1 ZIP check:** The packaged skill passed installation in a fresh Windows
 temporary folder outside this repository, with empty npm/application caches.
 `doctor` supplied setup hints before installation and reported `ok: true` with
 `next_steps: []` afterward, using the skill-local CLI. Sample creation, browser
@@ -181,9 +193,7 @@ It includes a prompt, timing checks against `prep.json`, and visual-review
 steps for captions and graphics. The agent reads the transcript and authors
 the edit.
 
-The guide and explicit caption-overlap reminder are available in the current
-source and newly built skill archives. They are not included in the published
-v1.0.1 ZIP.
+The guide and explicit caption-overlap reminder are included in v1.0.2.
 
 ## Try it without your own video
 
@@ -212,8 +222,24 @@ running it again; existing projects and output files are preserved.
 If setup cannot find Python, Node.js, FFmpeg, or FFprobe, fix PATH and reopen the
 terminal. If `doctor` still reports a missing Hyperframes CLI, rerun `setup` in a
 writable skill directory with internet access. First browser use may also need a
-download. If the agent does not load the skill, use the explicit `SKILL.md`
-prompt above and confirm that it can execute local commands.
+download. If that download stalls, set `HYPERFRAMES_BROWSER_PATH` to the
+absolute path of an existing Google Chrome installation, then rerun the failed
+command. For example, in PowerShell:
+
+```powershell
+$env:HYPERFRAMES_BROWSER_PATH = "C:/Program Files/Google/Chrome/Application/chrome.exe"
+```
+
+In a macOS/Linux shell, substitute your installed Chrome executable:
+
+```sh
+export HYPERFRAMES_BROWSER_PATH="/absolute/path/to/chrome"
+```
+
+The helper captures command output until the command finishes, so progress may
+not appear while the first render prepares its browser. If the agent does not
+load the skill, use the explicit `SKILL.md` prompt above and confirm that it can
+execute local commands.
 
 ## Useful notes
 
@@ -268,7 +294,7 @@ Build an installable skill archive with:
 python scripts/package_skill.py
 ```
 
-This writes `dist/reel-editor-skill-1.0.1.zip`, containing the `reel-editor/`
+This writes `dist/reel-editor-skill-1.0.2.zip`, containing the `reel-editor/`
 skill folder with instructions, scripts, local assets, manifests, and licenses.
 Dependencies, personal media, caches, and test work are excluded. Extract it
 into a supported agent's skill location, then run its `setup` command. The

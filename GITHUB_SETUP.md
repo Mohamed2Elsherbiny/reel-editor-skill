@@ -70,7 +70,7 @@ Local browser/render checks are documented in README.md and CONTRIBUTING.md.
 
 ## Publish a release
 
-The current release is **v1.0.1**; the first release remains v1.0.0.
+The current release is **v1.0.2**; the first release remains v1.0.0.
 Keep the root and installed-skill package versions and lockfile metadata in sync,
 then run the regression suite and build the archive:
 
@@ -81,14 +81,15 @@ python scripts/package_skill.py
 
 Check the ZIP in an independent installation, commit/push the release changes,
 and wait for all Tests jobs on that commit to pass. Create a GitHub release tagged
-`v1.0.1` at that exact validated commit, titled **Reel Editor Skill v1.0.1**, and
-attach `dist/reel-editor-skill-1.0.1.zip`.
+`v1.0.2` at that exact validated commit, titled **Reel Editor Skill v1.0.2**, and
+attach `dist/reel-editor-skill-1.0.2.zip`.
 
 The archive contains one `reel-editor/` skill folder and excludes dependencies,
 private footage, working files, and caches. Verify the public download's checksum
 against the tested archive and update active installation links for each release.
 Preserve older release assets and version-specific test records.
 
-The v1.0.1 release adds actionable `doctor.next_steps` setup hints and their
-regression coverage, along with updated installation/contribution documentation.
+The v1.0.2 release adds the supplied timed transcript guide, clearer timing and
+caption-clearance instructions, and regression coverage for standalone paths
+with spaces and Unicode. It retains the v1.0.1 `doctor.next_steps` setup hints.
 The agent authors the edit; the Python helper prepares, checks, and renders it.
