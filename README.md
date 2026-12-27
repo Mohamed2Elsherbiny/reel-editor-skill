@@ -175,6 +175,16 @@ energy file is not a transcript. See
 [SKILL.md](.agents/skills/reel-editor/SKILL.md) for the optional local Whisper
 command when the agent cannot inspect audio directly.
 
+For editing from a supplied transcript, see the
+[timed transcript guide](.agents/skills/reel-editor/references/timed-transcript.md).
+It includes a prompt, timing checks against `prep.json`, and visual-review
+steps for captions and graphics. The agent reads the transcript and authors
+the edit.
+
+The guide and explicit caption-overlap reminder are available in the current
+source and newly built skill archives. They are not included in the published
+v1.0.1 ZIP.
+
 ## Try it without your own video
 
 For a step by step version with expected files and safety notes, see the [demo walkthrough](docs/DEMO_WALKTHROUGH.md).
@@ -240,16 +250,17 @@ Open starter tasks include:
 
 - [#7: Verify GitHub Copilot for VS Code compatibility](https://github.com/aliibtisam1001/reel-editor-skill/issues/7).
 - [#8: Document a tested Ubuntu standalone setup](https://github.com/aliibtisam1001/reel-editor-skill/issues/8).
-- [#10: Document editing with a supplied timed transcript](https://github.com/aliibtisam1001/reel-editor-skill/issues/10).
 - [#13: Verify v1.0.1 automatic skill discovery in other coding agents](https://github.com/aliibtisam1001/reel-editor-skill/issues/13).
 
 These tasks are labeled `good first issue` and `help wanted`. Follow the issue links
 for current status, or read the [starter-task page](docs/GOOD_FIRST_ISSUES.md) for
 scope, acceptance criteria, the existing compatibility tasks, and completed work.
 
-Completed: [#9 - Standalone paths with spaces and Unicode](https://github.com/aliibtisam1001/reel-editor-skill/issues/9),
-contributed by [sajjalf23](https://github.com/sajjalf23) and merged in
-[PR #14](https://github.com/aliibtisam1001/reel-editor-skill/pull/14).
+Completed contributions from [sajjalf23](https://github.com/sajjalf23):
+[#9 - Standalone paths with spaces and Unicode](https://github.com/aliibtisam1001/reel-editor-skill/issues/9)
+in [PR #14](https://github.com/aliibtisam1001/reel-editor-skill/pull/14), and
+[#10 - Supplied timed transcript guide](https://github.com/aliibtisam1001/reel-editor-skill/issues/10)
+in [PR #15](https://github.com/aliibtisam1001/reel-editor-skill/pull/15).
 
 Build an installable skill archive with:
 

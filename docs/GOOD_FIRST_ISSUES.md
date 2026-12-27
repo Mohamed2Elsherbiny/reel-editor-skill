@@ -2,7 +2,7 @@
 
 Pick an [open starter issue](https://github.com/aliibtisam1001/reel-editor-skill/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22)
 and comment there to coordinate work. Check the issue's current status before
-starting. Tasks #7, #8, #10, and #13 are labeled `good first issue` and
+starting. Tasks #7, #8, and #13 are labeled `good first issue` and
 `help wanted`, with `documentation` or `enhancement` labels for their scope.
 
 For a different idea, search
@@ -68,22 +68,6 @@ Acceptance criteria:
 Use the synthetic sample and keep generated media and dependencies out of Git.
 Linux regression CI alone does not establish standalone browser-render coverage.
 
-### [#10 - Document editing with a supplied timed transcript](https://github.com/aliibtisam1001/reel-editor-skill/issues/10)
-
-Scope: documentation for agents that cannot inspect speech directly.
-
-Acceptance criteria:
-
-- Add a reference under `.agents/skills/reel-editor/references/` and link it from `SKILL.md` so it ships in the standalone ZIP.
-- Include a clearly fictional inline example with phrase start/end times in seconds and an explanation of the timing basis.
-- Explain checking phrase order, non-negative timestamps, and bounds against the prepared duration in `prep.json`.
-- Show a user prompt supplying the video and transcript while the agent still authors captions and speech-timed motion.
-- Explain that the example is input for the agent to read, not an implemented transcript parser or automatic-transcription command.
-- Distinguish text timing from vocal emphasis, retain visual review, check links, and build the ZIP to confirm the reference is included.
-
-Keep the example synthetic and inline. The current optional ASR workflow stays
-unchanged; do not commit real transcripts, recordings, or generated work.
-
 ### [#13 - Verify v1.0.1 automatic skill discovery in other coding agents](https://github.com/aliibtisam1001/reel-editor-skill/issues/13)
 
 Scope: test one actual non-Codex agent version on one operating system using the
@@ -114,10 +98,12 @@ actually tested.
 | [#3 - Tested macOS setup](https://github.com/aliibtisam1001/reel-editor-skill/issues/3) | [macOS guide](MACOS.md), with GitHub-hosted CLI-only test evidence and its limits | [#6](https://github.com/aliibtisam1001/reel-editor-skill/pull/6) |
 | [#4 - Demo walkthrough](https://github.com/aliibtisam1001/reel-editor-skill/issues/4) | [Bundled silent-sample walkthrough](DEMO_WALKTHROUGH.md) | [#5](https://github.com/aliibtisam1001/reel-editor-skill/pull/5) |
 | [#9 - Standalone paths with spaces and Unicode](https://github.com/aliibtisam1001/reel-editor-skill/issues/9) | [Archive regression test](../tests/test_reel.py) for installed/workspace paths with spaces and Unicode, with passing Windows/Linux Python 3.10/3.12 CI | [#14](https://github.com/aliibtisam1001/reel-editor-skill/pull/14) |
+| [#10 - Supplied timed transcript guide](https://github.com/aliibtisam1001/reel-editor-skill/issues/10) | [Guide](../.agents/skills/reel-editor/references/timed-transcript.md) with a fictional transcript, prompt, timing checks, and visual-review guidance, linked from the installed skill | [#15](https://github.com/aliibtisam1001/reel-editor-skill/pull/15) |
 | [#11 - Actionable doctor hints](https://github.com/aliibtisam1001/reel-editor-skill/issues/11) | Additive `next_steps` setup hints in the current source, documentation, and focused regression tests | [#12](https://github.com/aliibtisam1001/reel-editor-skill/pull/12) |
 
 The macOS guide and demo walkthrough were submitted by
 [ShashankS1011](https://github.com/ShashankS1011). The doctor enhancement was
 submitted by [maxlongartist](https://github.com/maxlongartist). The spaces/Unicode
-regression test was submitted by [sajjalf23](https://github.com/sajjalf23). Follow
-issue links for the latest status and discussion.
+regression test and supplied timed transcript guide were submitted by
+[sajjalf23](https://github.com/sajjalf23). Follow issue links for the latest status
+and discussion.
