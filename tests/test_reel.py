@@ -12,6 +12,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+from urllib.parse import quote
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -215,6 +216,46 @@ class PortableSkillTests(unittest.TestCase):
             self.assertTrue(Path(result["hf_app"]).samefile(work / "hf_app"))
             self.assertEqual((work / "hf_app/LICENSE").read_bytes(), (standalone / "LICENSE").read_bytes())
             self.assertTrue((work / "hf_app/compositions/ch1-hook.html").is_file())
+
+    def test_release_archive_supports_paths_with_spaces_and_unicode(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            archive_path = package_skill.build_archive(SKILL, base / "skill.zip")
+            installed = base / "Agent Skills é 日本"
+            with zipfile.ZipFile(archive_path) as archive:
+                archive.extractall(installed)
+            standalone = installed / "reel-editor"
+            work = base / "My Wörkspace 動画" / "demo reel"
+            unrelated = base / "unrelated"
+            unrelated.mkdir()
+
+            proc = subprocess.run([sys.executable, str(standalone / "scripts/reel.py"), "sample", str(work)],
+                                  cwd=unrelated, check=True, capture_output=True, text=True, encoding="utf-8")
+            project = work / "hf_app"
+            # Compare filesystem identity: Windows can spell one path several ways.
+            self.assertTrue(Path(json.loads(proc.stdout)["hf_app"]).samefile(project))
+            self.assertEqual(list(unrelated.iterdir()), [])
+
+            for name in ("index.html", "LICENSE", "THIRD_PARTY_NOTICES.md", "hyperframes.json",
+                         "lib/gsap.min.js", "assets/reel.css", "assets/example-card.svg",
+                         "assets/fonts/anton.woff2", "assets/fonts/instrument-serif-italic.woff2",
+                         "assets/fonts/inter-tight.woff2", "compositions/captions.html",
+                         "compositions/ch1-hook.html", "compositions/ch2-list.html",
+                         "compositions/ch3-close.html"):
+                self.assertTrue((project / name).is_file(), name)
+
+            # Generated HTML must not depend on the install, workspace, or repository
+            # location, including slash-separated and percent-encoded spellings.
+            forbidden = {"file://"}
+            for location in (installed, work, ROOT):
+                for path in (location, location.resolve()):
+                    forbidden.update((str(path), path.as_posix(), quote(path.as_posix(), safe="/:")))
+            pages = list(project.rglob("*.html"))
+            self.assertTrue(pages)
+            for page in pages:
+                text = page.read_text(encoding="utf-8")
+                for value in forbidden:
+                    self.assertNotIn(value, text, page.name)
 
     def test_release_archives_are_reproducible(self):
         with tempfile.TemporaryDirectory() as temp:
