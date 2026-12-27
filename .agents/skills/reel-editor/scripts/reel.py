@@ -1,3 +1,4 @@
+import argparse
 import glob
 import json
 import math
@@ -322,7 +323,19 @@ def build_speech_timeline(source_mp4, work_dir):
     return audio_mp3, timeline_txt, silence_lines
 
 
-def cmd_prep(raw_video, work_dir):
+def emit_report(report, report_path, compact=False, compact_report=None):
+    """Keep complete diagnostics on disk; optionally print only their summary."""
+    report_path = Path(report_path).resolve()
+    report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    if compact:
+        output = dict(compact_report)
+        output["report_path"] = str(report_path)
+        print(json.dumps(output, separators=(",", ":")))
+    else:
+        print(json.dumps(report, indent=2))
+
+
+def cmd_prep(raw_video, work_dir, compact=False):
     raw_abs = os.path.abspath(raw_video)
     if not os.path.isfile(raw_abs):
         raise FileNotFoundError(f"Raw video not found: {raw_abs}")
@@ -409,9 +422,11 @@ def cmd_prep(raw_video, work_dir):
         "measure_grid_png": measure_png,
         "next": "Author chapters and accurate timed captions; the starter currently contains footage only.",
     }
-    with open(os.path.join(work_abs, "prep.json"), "w", encoding="utf-8") as f:
-        json.dump(summary, f, indent=2)
-    print(json.dumps(summary, indent=2))
+    brief = {key: summary[key] for key in (
+        "hf_app", "duration", "has_audio", "grid_png", "measure_grid_png",
+        "audio_mp3", "speech_timeline_txt",
+    )}
+    emit_report(summary, Path(work_abs, "prep.json"), compact, brief)
 
 
 def hf_command(args, cwd):
@@ -421,7 +436,7 @@ def hf_command(args, cwd):
     return [cli] + args
 
 
-def cmd_verify(work_dir, times_csv=None):
+def cmd_verify(work_dir, times_csv=None, compact=False):
     hf_app = os.path.join(os.path.abspath(work_dir), "hf_app")
     html = Path(hf_app, "index.html").read_text(encoding="utf-8")
     duration = float(re.search(r'data-duration=[\"\']([0-9.]+)', html)[1])
@@ -466,12 +481,23 @@ def cmd_verify(work_dir, times_csv=None):
         "contact_sheets": contact_sheets,
         "snapshot_stdout": snap_proc.stdout.strip().splitlines()[-8:],
     }
-    print(json.dumps(result, indent=2))
-    if check_proc.returncode or report.get("browserSkipped", False) or not report.get("ok", False) or lint_err or runtime_err or layout_err:
+    failed = bool(check_proc.returncode or report.get("browserSkipped", False)
+                  or not report.get("ok", False) or lint_err or runtime_err or layout_err)
+    brief = {
+        "ok": not failed,
+        "errors": result["errors"],
+        "browser_skipped": bool(report.get("browserSkipped", False)),
+        "contrast": result["contrast"],
+        "finding_counts": {key: len(value) for key, value in result["all_findings"].items()},
+        "contact_sheets": contact_sheets,
+        "visual_review_required": True,
+    }
+    emit_report(result, Path(work_dir, "verify-report.json"), compact, brief)
+    if failed:
         sys.exit(1)
 
 
-def cmd_render(work_dir, output_mp4):
+def cmd_render(work_dir, output_mp4, compact=False):
     hf_app = os.path.join(os.path.abspath(work_dir), "hf_app")
     out_abs = os.path.abspath(output_mp4)
     if Path(out_abs).suffix.lower() != ".mp4":
@@ -513,44 +539,56 @@ def cmd_render(work_dir, output_mp4):
         "measured_loudness": lufs_line,
         "loudness_within_1_lu": abs(measured_lufs + 14) <= 1 if measured_lufs is not None else None,
     }
-    Path(work_dir, "render-report.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
-    print(json.dumps(result, indent=2))
-    if meta["width"] != 1080 or meta["height"] != 1920 or meta["r_frame_rate"] != "30/1":
+    dimensions_ok = meta["width"] == 1080 and meta["height"] == 1920 and meta["r_frame_rate"] == "30/1"
+    loudness_failed = result["loudness_within_1_lu"] is False and measured_lufs > -60
+    brief = {key: result[key] for key in (
+        "output_mp4", "width", "height", "fps", "duration",
+        "measured_loudness", "loudness_within_1_lu",
+    )}
+    brief["ok"] = dimensions_ok and not loudness_failed
+    emit_report(result, Path(work_dir, "render-report.json"), compact, brief)
+    if not dimensions_ok:
         raise RuntimeError("Rendered output does not match 1080x1920 at 30 fps; see render-report.json.")
-    if result["loudness_within_1_lu"] is False and measured_lufs > -60:
+    if loudness_failed:
         raise RuntimeError("Rendered loudness differs from -14 LUFS by more than 1 LU; see render-report.json.")
 
 
-def main():
-    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
-        print("Usage: reel.py doctor | setup | sample <work_dir> | prep <video> <work_dir> | verify <work_dir> [times] | render <work_dir> <output.mp4>")
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Prepare, check, and render portable vertical reels.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("doctor", help="Check prerequisites and the installed skill.")
+    commands.add_parser("setup", help="Install the pinned local Hyperframes CLI.")
+    sample = commands.add_parser("sample", help="Create the silent demonstration.")
+    sample.add_argument("work_dir")
+    prep = commands.add_parser("prep", help="Prepare footage in a new work directory.")
+    prep.add_argument("raw_video")
+    prep.add_argument("work_dir")
+    verify = commands.add_parser("verify", help="Run all checks and capture selected frames.")
+    verify.add_argument("work_dir")
+    verify.add_argument("times", nargs="?", help="Comma-separated snapshot times in seconds.")
+    render = commands.add_parser("render", help="Render a new MP4 and check output metadata.")
+    render.add_argument("work_dir")
+    render.add_argument("output_mp4")
+    for command in (prep, verify, render):
+        command.add_argument("--compact", action="store_true",
+                             help="Print concise JSON; retain the complete report on disk.")
+    argv = sys.argv[1:] if argv is None else argv
+    if not argv:
+        parser.print_help()
         return
-    sub = sys.argv[1]
-    if sub == "doctor":
+    args = parser.parse_args(argv)
+    if args.command == "doctor":
         sys.exit(cmd_doctor())
-    if sub == "setup":
+    if args.command == "setup":
         sys.exit(cmd_setup())
-    if len(sys.argv) < 3:
-        print(f"Missing arguments for {sub}; run --help.", file=sys.stderr)
-        sys.exit(2)
-    if sub == "sample":
-        cmd_sample(sys.argv[2])
-    elif sub == "prep":
-        if len(sys.argv) < 4:
-            print("Usage: reel.py prep <raw_video_path> <work_dir>", file=sys.stderr)
-            sys.exit(2)
-        cmd_prep(sys.argv[2], sys.argv[3])
-    elif sub == "verify":
-        times = sys.argv[3] if len(sys.argv) >= 4 else None
-        cmd_verify(sys.argv[2], times)
-    elif sub == "render":
-        if len(sys.argv) < 4:
-            print("Usage: reel.py render <work_dir> <output_mp4>", file=sys.stderr)
-            sys.exit(2)
-        cmd_render(sys.argv[2], sys.argv[3])
-    else:
-        print(f"Unknown subcommand: {sub}", file=sys.stderr)
-        sys.exit(2)
+    if args.command == "sample":
+        cmd_sample(args.work_dir)
+    elif args.command == "prep":
+        cmd_prep(args.raw_video, args.work_dir, compact=args.compact)
+    elif args.command == "verify":
+        cmd_verify(args.work_dir, args.times, compact=args.compact)
+    elif args.command == "render":
+        cmd_render(args.work_dir, args.output_mp4, compact=args.compact)
 
 
 if __name__ == "__main__":

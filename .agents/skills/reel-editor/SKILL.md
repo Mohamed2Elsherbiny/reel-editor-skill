@@ -63,7 +63,7 @@ host's normal permission flow for processes, downloads, and media access.
 1. Prepare the local input into a NEW work directory in the user's workspace:
 
    ```text
-   python "<skill_dir>/scripts/reel.py" prep "<input_video>" "<work_dir>"
+   python "<skill_dir>/scripts/reel.py" prep "<input_video>" "<work_dir>" --compact
    ```
 
    Read the JSON response and `prep.json`. Preparation normalizes media, copies
@@ -102,7 +102,7 @@ host's normal permission flow for processes, downloads, and media access.
 4. Check the edit and inspect the actual snapshots:
 
    ```text
-   python "<skill_dir>/scripts/reel.py" verify "<work_dir>" "0.2,2.5,6.5"
+   python "<skill_dir>/scripts/reel.py" verify "<work_dir>" "0.2,2.5,6.5" --compact
    ```
 
    Choose times covering every scene and transition, all below the duration.
@@ -119,18 +119,45 @@ host's normal permission flow for processes, downloads, and media access.
 5. Render to a NEW output filename:
 
    ```text
-   python "<skill_dir>/scripts/reel.py" render "<work_dir>" "<output.mp4>"
+   python "<skill_dir>/scripts/reel.py" render "<work_dir>" "<output.mp4>" --compact
    ```
 
    Wait for completion. Confirm reported dimensions, fps, duration, and measured
    speech loudness near -14 LUFS. Report deviations honestly. Loudness measured
    is different from audio listened to. Return the output path.
 
+## Token-efficient context and targeted edits
+
+- Read this skill and the two core references once per task; reread changed or
+  missing context as needed. Load the timed transcript guide only when using a
+  supplied transcript. Avoid dumping installed CLI docs or entire asset files.
+- Prefer `--compact` for `prep`, `verify`, and `render`. It changes printed JSON,
+  not processing, checks, snapshots, or failure status. Read `report_path` when
+  details are needed. Full reports remain in `prep.json`, `verify-report.json`,
+  and `render-report.json`; raw browser checks remain in `check-report.json`.
+  Nonzero finding counts need review, and passing checks still require looking
+  at the contact sheets. Process failures can still include detailed errors.
+- Prepare each input once and reuse its normalized footage, transcript, assets,
+  and inspection images unless the input or preparation settings change. Keep
+  a short `edit-plan.md` with duration, chapter ranges, relevant files, motion
+  cue times, and unresolved findings; reference the full transcript on disk.
+- For a revision, read the affected timestamp range and composition, then patch
+  only the relevant caption beats, chapter, or CSS rules. Preserve unrelated
+  authored work. Update root hosts/durations only when the change needs it.
+  Shared CSS or timing changes require inspecting every affected scene.
+- During iteration, snapshot around changed cues and inspect their transitions.
+  `verify` still runs the full check; its time list selects snapshots only.
+  Before final delivery, verify and visually review every scene and transition,
+  including face/caption clearance, then render and check the output metadata.
+- Summarize changed files, results, open warnings, and output paths. Avoid
+  repeating full transcripts, HTML, and reports in chat. Report actual token
+  usage only if the host exposes it; do not promise a fixed percentage saving.
+
 ## Example and efficient iteration
 
 ```text
 python "<skill_dir>/scripts/reel.py" sample "<new_demo_work_dir>"
-python "<skill_dir>/scripts/reel.py" verify "<new_demo_work_dir>" "0.2,2,4.5,7.5,10.5"
+python "<skill_dir>/scripts/reel.py" verify "<new_demo_work_dir>" "0.2,2,4.5,7.5,10.5" --compact
 ```
 
 The 12-second silent demo uses a placeholder presenter, local stickers, an

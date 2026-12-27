@@ -241,6 +241,35 @@ not appear while the first render prepares its browser. If the agent does not
 load the skill, use the explicit `SKILL.md` prompt above and confirm that it can
 execute local commands.
 
+## Token-efficient editing (current source)
+
+The current source supports `--compact` for preparation, verification, and
+rendering. Use a clone or newly built skill archive; the published v1.0.2 ZIP
+predates this option.
+
+```sh
+python "<skill_dir>/scripts/reel.py" prep "<input_video>" "<work_dir>" --compact
+python "<skill_dir>/scripts/reel.py" verify "<work_dir>" "0.2,2,4.5" --compact
+python "<skill_dir>/scripts/reel.py" render "<work_dir>" "<output.mp4>" --compact
+```
+
+Compact mode prints concise JSON with a `report_path`. Complete results stay in
+`prep.json`, `verify-report.json`, and `render-report.json`; the raw browser
+report stays in `check-report.json`. Verification summaries include error and
+finding counts, contrast results, browser-skip status, and contact-sheet paths.
+Open the detailed report when findings need investigation. Omit `--compact` for
+the existing detailed stdout format. Failures still fail and may include detailed
+error messages; compact mode does not skip checks or hide findings on disk.
+
+The skill tells agents to reuse preparation outputs, load relevant references,
+and patch affected compositions instead of regenerating a whole project.
+Snapshot times select frames, not a subset of validation checks. Target changed
+cues while iterating, then review every scene before final delivery. Visual
+caption/face checks remain required even when verification passes.
+
+These changes reduce repeated context and report output. Actual token savings
+and usage reporting depend on the coding agent; the helper does not call an LLM.
+
 ## Useful notes
 
 - Hyperframes is pinned to **0.10.65**. Python uses only its standard library.
