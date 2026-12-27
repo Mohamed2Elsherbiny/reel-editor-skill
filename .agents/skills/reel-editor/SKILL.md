@@ -77,7 +77,9 @@ host's normal permission flow for processes, downloads, and media access.
 2. Inspect the full frame grid and listen to the speech with the host's media
    tools. Measure the head/mic bounds including punch-ins. The silence/energy
    file is NOT a transcript. If audio input is unsupported, use a supplied timed
-   transcript or local ASR. The CLI path comes from doctor:
+   transcript or local ASR. For a supplied transcript, follow the
+   [timed transcript guide](references/timed-transcript.md). For local ASR, the
+   CLI path comes from doctor:
 
    ```text
    node "<hyperframes_cli_path>" transcribe "<work_dir>/audio.mp3" --dir "<work_dir>/hf_app" --engine whisper --language en --model small.en --json
