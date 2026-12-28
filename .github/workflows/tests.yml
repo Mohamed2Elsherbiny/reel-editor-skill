@@ -24,11 +24,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ matrix.python }}
-      - name: Install FFmpeg on Linux
+      - name: Install FFmpeg and espeak-ng on Linux
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg espeak-ng
       - name: Install FFmpeg on Windows
         if: runner.os == 'Windows'
         shell: pwsh
@@ -39,6 +39,9 @@ jobs:
           import subprocess
           for tool in ("ffmpeg", "ffprobe"):
               subprocess.run([tool, "-version"], check=True)
+      - name: Verify espeak-ng on Linux
+        if: runner.os == 'Linux'
+        run: espeak-ng --version
       - name: Run regression tests
         run: python -m unittest discover -s tests -v
       - name: Build installable skill

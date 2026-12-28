@@ -186,12 +186,15 @@ caption-density advisory and no runtime, layout, or contrast errors.
 ## 3. What happens when you request an edit
 
 1. **Prepare:** FFmpeg converts the footage to vertical SDR video, prepares
-   stereo audio toward -14 LUFS, and extracts audio and frame grids.
+   stereo audio toward -14 LUFS, and extracts audio and frame grids. Optional
+   face-aware framing can center the crop on a supplied/detected subject.
 2. **Edit:** The agent inspects the speech and framing, then writes timed
    captions, animated titles, chapter graphics, and speech-timed punch-in zooms
-   and emphasis cues automatically as part of the edit.
-3. **Check:** Hyperframes checks the compositions and captures contact sheets
-   for the agent to inspect and correct.
+   and emphasis cues automatically as part of the edit. It may author the HTML
+   directly or write a declarative `edit-plan.json` and compile it.
+3. **Check:** Semantic/static `audit` checks plans or hand-authored HTML;
+   Hyperframes checks the compositions and captures contact sheets for the agent
+   to inspect and correct.
 4. **Render:** The helper exports an MP4 and reports its dimensions, frame rate,
    duration, and measured loudness.
 
@@ -207,6 +210,66 @@ steps for captions and graphics. The agent reads the transcript and authors
 the edit.
 
 The guide and explicit caption-overlap reminder are included in v1.0.2.
+
+### Optional declarative edit plans
+
+Instead of hand-authoring every HTML/GSAP timeline, you can describe the edit in
+a version 1 `edit-plan.json` (chapters, caption beats, zooms) and let the helper
+compile deterministic compositions using the bundled template:
+
+```sh
+python "<skill_dir>/scripts/reel.py" plan init "<work_dir>" --transcript "<transcript>"
+python "<skill_dir>/scripts/reel.py" compile "<work_dir>" --compact
+python "<skill_dir>/scripts/reel.py" audit "<work_dir>" --transcript "<transcript>" --compact
+```
+
+The schema is `resources/edit-plan.schema.json`; the rules, asset restrictions,
+overwrite protection (`.reel-generated.json`, `--force`), and stable audit
+finding codes are documented in the
+[edit-plan guide](.agents/skills/reel-editor/references/edit-plan.md). Hand-
+authored HTML projects remain fully supported and can also run `audit`. Use
+`--compact` for concise JSON while full `compile-report.json` and
+`audit-report.json` stay on disk. `audit` checks local references, unsafe paths,
+nondeterministic/timer/network JS, timeline targets and bounds, host tracks,
+caption semantics, plan/compiled consistency, and (with `--transcript`) caption
+wording/timing against phrase or word-level speech timings.
+
+### Optional face-aware framing and geometry checks
+
+Default preparation keeps the original center crop. Opt in with:
+
+```sh
+python "<skill_dir>/scripts/reel.py" prep "<video>" "<work_dir>" --framing auto --face-boxes "<boxes.json>" --compact
+python "<skill_dir>/scripts/reel.py" faces "<work_dir>" --face-boxes "<boxes.json>"
+```
+
+`--framing auto` uses supplied boxes or lazy optional
+`opencv-python-headless` detection to compute one static 9:16 crop that centers
+on the subject and preserves headroom; without either it falls back to center
+with a warning. `faces.json` records face/protected heuristic boxes,
+`safe_zoom_max` under origin `50% 52%`, and warnings. Both `audit` and `verify`
+then include an additive `geometry` section (`checked`, `source`, `errors`,
+`warnings`, `findings`); geometry errors gate `verify` only when `checked` is
+true. The runtime scripts remain standard-library only, and `doctor` reports
+OpenCV as optional. Details and JSON formats are in the
+[face-framing guide](.agents/skills/reel-editor/references/face-framing.md).
+
+### Reproducible spoken-edit eval harness
+
+Repository-level `evals/` builds a synthetic spoken clip with `espeak-ng` and
+FFmpeg, prepares and compiles a reference edit plan, and scores caption
+fidelity, caption timing, motion/pacing, and quality gates into
+`eval-report.json` and `eval-report.md`:
+
+```sh
+python evals/run_eval.py --out evals/.runs/spoken-tips
+python evals/run_eval.py --out evals/.runs/candidate --candidate-plan path/to/edit-plan.json
+```
+
+Requires FFmpeg/FFprobe and `espeak-ng` (Linux:
+`sudo apt-get install -y espeak-ng`). The harness is not packaged in the skill
+archive. See [evals/README.md](evals/README.md) for metrics, gates, negative
+controls, and fixture details.
 
 ## Try it without your own video
 
@@ -302,15 +365,19 @@ and usage reporting depend on the coding agent; the helper does not call an LLM.
 
 ## Useful notes
 
-- Hyperframes is pinned to **0.10.65**. Python uses only its standard library.
+- Hyperframes is pinned to **0.10.65**. Python helper scripts use only the
+  standard library; optional `opencv-python-headless` is lazy-loaded only for
+  automatic face detection and is never required for `doctor` to report ready.
 - Local rendering needs no API key or paid model. Dependency installation and
   first use of the browser or optional transcription model may need downloads.
+  The spoken-edit eval harness additionally needs `espeak-ng` locally.
 - Fonts, GSAP, stickers, and templates are bundled locally. No CDN is needed for
   those assets. Other languages may require additional local fonts.
 - Automatic skill discovery and media support depend on the agent. Editing speed
   depends on hardware, video length, and the agent's tools.
-- Working media, renders, snapshots, dependencies, and Hyperframes history are
-  ignored by Git. The lightweight source example is in `examples/sample-reel/`.
+- Working media, renders, snapshots, reports, `faces.json`, `edit-plan.json`,
+  eval runs, dependencies, and Hyperframes history are ignored by Git. The
+  lightweight source example is in `examples/sample-reel/`.
 - For development, run `python -m unittest discover -s tests`. After composition
   changes, check the sample and inspect its snapshots before rendering.
 
@@ -361,6 +428,7 @@ archive builder is also available as `npm run package:skill`.
 
 The GitHub workflow runs the regression suite on Linux and Windows with Python
 3.10 and 3.12, and checks that the skill archive builds. CI installs FFmpeg on
-both operating systems and verifies that FFmpeg and FFprobe are available before
-running the tests, including the audio normalization check. Browser rendering
-and ASR are separate local checks. Hosted CI results appear only after pushing.
+both operating systems, installs `espeak-ng` on Linux for the offline eval
+end-to-end test, and verifies the media tools before running tests, including
+the audio normalization and eval checks. Browser rendering and ASR are separate
+local checks. Hosted CI results appear only after pushing.

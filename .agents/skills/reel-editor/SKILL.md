@@ -8,6 +8,9 @@ description: Edit supplied talking-head footage into vertical reels with automat
 Target: 1080x1920, 30 fps, speech near -14 LUFS. Read the
 [style sheet](references/reel-style-sheet.md) and
 [composition patterns](references/hyperframes-patterns.md) before authoring.
+For opt-in plan/compiler work read [declarative edit plans](references/edit-plan.md);
+for optional face framing and geometry read
+[face-aware framing](references/face-framing.md).
 
 ## Default: add motion based on the speech
 
@@ -44,6 +47,10 @@ API key, or paid service is required for this local workflow.
 Resolve `<skill_dir>` to the absolute directory containing this SKILL.md.
 Commands work from any working directory. Use `python3` if that is the local
 Python 3 command. The host needs Python 3.10+, Node.js 22.19+, FFmpeg, and FFprobe.
+The helper scripts use Python's standard library only. Optional
+`opencv-python-headless` enables automatic face-box detection; it is lazy-loaded
+and never required for `doctor` to report `ok: true`, packaging, or default
+tests.
 
 ```text
 python "<skill_dir>/scripts/reel.py" doctor
@@ -51,7 +58,8 @@ python "<skill_dir>/scripts/reel.py" setup
 ```
 
 `doctor` includes a `next_steps` list with setup hints for missing or
-unsupported prerequisites; it is empty when `ok` is true.
+unsupported prerequisites; it is empty when `ok` is true. Its additive
+`optional.opencv` boolean reports whether automatic face detection is available.
 
 Run setup only if the pinned Hyperframes CLI is missing. It installs npm
 dependencies locally inside this skill, without changing global agent settings.
@@ -70,9 +78,19 @@ host's normal permission flow for processes, downloads, and media access.
    all required assets into `hf_app`, and creates a footage-only `index.html`.
    It also creates `frames/grid.png`, `frames/measure_grid.png`, and, for sources
    with audio, `audio.mp3` and `speech_timeline.txt`. Existing projects are
-   preserved; use a new work directory when preparing again.
+   preserved; use a new work directory when preparing again. The report also
+   records `framing`, `faces_json`, and the starter `starter_index_sha256`.
    For a remote link, obtain a local file through an available authorized
    connector first; there is no requirement for a particular downloader.
+
+   The default 9:16 crop is unchanged center framing. For optional face-aware
+   cropping and geometry, add `--framing auto` and optionally
+   `--face-boxes <boxes.json>` (raw input coordinates), or run
+   `reel.py faces <work_dir> --face-boxes <boxes.json>` after `prep`. When faces
+   are detected or supplied, `faces.json` records protected heuristic boxes,
+   `safe_zoom_max`, and warnings. Without OpenCV or boxes, `--framing auto`
+   falls back to the center crop with an explicit warning. Follow the
+   [face-aware framing guide](references/face-framing.md) for the JSON formats.
 
 2. Inspect the full frame grid and listen to the speech with the host's media
    tools. Measure the head/mic bounds including punch-ins. The silence/energy
@@ -90,20 +108,42 @@ host's normal permission flow for processes, downloads, and media access.
    transcription is available, explain the missing capability and request a
    timed transcript or the relevant access.
 
-3. Author the root hosts, chapter files, and accurate captions. Study the
-   working HTML in `resources/template/`. The example text is fictional and
-   must not become the user's captions. Match the root duration to `prep.json`.
-   Keep graphics above the head, captions clear of the face/mic, and review
-   platform safe-zone findings. `reel.py` prepares, checks, and renders; the
-   agent chooses the edit and writes the compositions, including the default
-   speech-timed zooms and animations above. Place cues at observed speech times,
-   not at the demonstration template's arbitrary timestamps.
+3. Author the edit in one of two supported ways:
 
-4. Check the edit and inspect the actual snapshots:
+   - **Hand-authored HTML (default):** Study the working HTML in
+     `resources/template/`. The example text is fictional and must not become
+     the user's captions. Match the root duration to `prep.json`. Keep graphics
+     above the head, captions clear of the face/mic, and review platform
+     safe-zone findings. Place cues at observed speech times, not at the
+     demonstration template's arbitrary timestamps.
+   - **Declarative edit plan (optional):** Run
+     `reel.py plan init <work_dir> --transcript <file>` to seed `edit-plan.json`,
+     refine chapters, caption beats, and zooms using
+     `resources/edit-plan.schema.json`, then run `reel.py compile <work_dir>`.
+     The compiler writes deterministic `index.html` and `compositions/*.html`
+     plus `.reel-generated.json` and `compile-report.json`; it reuses the same
+     template CSS/GSAP markers and refuses to overwrite user-edited files unless
+     `--force`. Never invent spoken cues from energy bars; use audio or a timed
+     transcript. See the [edit-plan guide](references/edit-plan.md).
+
+   `reel.py` prepares, compiles/checks, and renders; the agent chooses the edit.
+   Include the default speech-timed zooms and animations above. At most one
+   accent span per caption, 1-4 caption words per beat, sentence case, and keep
+   the closing hold readable for at least 2s when the duration allows.
+
+4. Audit the edit, then verify and inspect the actual snapshots:
 
    ```text
+   python "<skill_dir>/scripts/reel.py" audit "<work_dir>" --compact
    python "<skill_dir>/scripts/reel.py" verify "<work_dir>" "0.2,2.5,6.5" --compact
    ```
+
+   `audit` runs semantic/static checks over either a compiled plan or
+   hand-authored HTML and writes `audit-report.json`; pass
+   `--transcript <file>` to check caption wording and timing against timed
+   speech. It also checks geometry when `faces.json` is present. `verify` runs
+   the full Hyperframes checks and includes the additive `geometry` section;
+   geometry errors gate `verify` only when geometry was actually checked.
 
    Choose times covering every scene and transition, all below the duration.
    Omit times for start/middle/end snapshots. Read `check-report.json` and open
@@ -115,6 +155,10 @@ host's normal permission flow for processes, downloads, and media access.
    entrances, holds, and exits; a passing `verify` report does not rule out
    these overlaps. Move, shrink, or remove graphics that obscure the words.
    Recheck after HTML/CSS/timing changes; lint alone does not establish quality.
+   Geometry findings are conservative: caption overlap with protected face
+   boxes is an error for compiled plans and a warning estimate for hand CSS;
+   top graphics are warnings because headroom and layout estimates are
+   approximate.
 
 5. Render to a NEW output filename:
 
@@ -129,14 +173,17 @@ host's normal permission flow for processes, downloads, and media access.
 ## Token-efficient context and targeted edits
 
 - Read this skill and the two core references once per task; reread changed or
-  missing context as needed. Load the timed transcript guide only when using a
-  supplied transcript. Avoid dumping installed CLI docs or entire asset files.
-- Prefer `--compact` for `prep`, `verify`, and `render`. It changes printed JSON,
-  not processing, checks, snapshots, or failure status. Read `report_path` when
-  details are needed. Full reports remain in `prep.json`, `verify-report.json`,
-  and `render-report.json`; raw browser checks remain in `check-report.json`.
-  Nonzero finding counts need review, and passing checks still require looking
-  at the contact sheets. Process failures can still include detailed errors.
+  missing context as needed. Load the timed transcript, edit-plan, or face
+  framing guide only when using that workflow. Avoid dumping installed CLI
+  docs or entire asset files.
+- Prefer `--compact` for `prep`, `plan init`, `faces`, `compile`, `audit`,
+  `verify`, and `render`. It changes printed JSON, not processing, checks,
+  snapshots, or failure status. Read `report_path` when details are needed.
+  Full reports remain in `prep.json`, `compile-report.json`, `audit-report.json`,
+  `verify-report.json`, and `render-report.json`; raw browser checks remain in
+  `check-report.json`. Nonzero finding counts need review, and passing checks
+  still require looking at the contact sheets. Process failures can still
+  include detailed errors.
 - Preparation and rendering print stage/elapsed updates to stderr while tools
   run; stdout remains JSON. Add `--quiet` to `prep` or `render` when progress
   would add unnecessary context. Quiet mode keeps errors and quality checks.
@@ -151,8 +198,12 @@ host's normal permission flow for processes, downloads, and media access.
   Shared CSS or timing changes require inspecting every affected scene.
 - During iteration, snapshot around changed cues and inspect their transitions.
   `verify` still runs the full check; its time list selects snapshots only.
-  Before final delivery, verify and visually review every scene and transition,
-  including face/caption clearance, then render and check the output metadata.
+  For declarative plans, keep `edit-plan.json` as the source of truth and
+  recompile after edits; `audit` reports `compile_stale` when the generated HTML
+  or manifest no longer matches the plan. For hand-authored edits, patch only
+  the affected files. Before final delivery, audit, verify, and visually review
+  every scene and transition, including face/caption clearance, then render and
+  check the output metadata.
 - Summarize changed files, results, open warnings, and output paths. Avoid
   repeating full transcripts, HTML, and reports in chat. Report actual token
   usage only if the host exposes it; do not promise a fixed percentage saving.

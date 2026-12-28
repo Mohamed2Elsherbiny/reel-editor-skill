@@ -80,3 +80,27 @@ before rendering. Review all warning categories, not just lint. Do not claim
 quality checks succeeded when the browser was skipped. The first browser/ASR run
 may download its runtime. Installed CLI docs: `docs compositions`, `docs gsap`,
 `docs data-attributes`, and `docs troubleshooting`.
+
+## Declarative plan alternative and static audit
+
+Hand-authored projects remain fully supported. As an optional alternative, a
+version 1 `edit-plan.json` can describe chapters, caption beats, and zooms; run
+`plan init`, then edit and run `compile` to generate deterministic
+`index.html`/`compositions/*.html` using this template's CSS and timeline
+markers. The compiler records `.reel-generated.json` hashes and refuses to
+overwrite user-edited files without `--force`. See
+[edit-plan.md](edit-plan.md) for the schema/rules and audit finding codes.
+
+Run `reel.py audit <work_dir>` on either compiled or hand-authored HTML before
+`verify` to catch static issues: external or missing local assets, unsafe paths,
+nondeterministic or network/timer JS, missing timeline targets, out-of-bounds
+cues, host track overlaps, caption word count/case, and (with a transcript)
+caption wording/timing mismatches. These checks complement, not replace, browser
+verification and contact-sheet inspection. The audit's static checks are
+intentionally deterministic and do not execute JavaScript.
+
+When `faces.json` exists (from `prep --framing auto` or `faces`), both `audit`
+and `verify` include an additive `geometry` section with protected face-box
+clearance and zoom-safe checks. Plan geometry errors gate `verify` only when
+`checked` is true; hand-authored CSS boxes and top graphics are approximate
+warnings. See [face-framing.md](face-framing.md).
