@@ -249,10 +249,27 @@ In a macOS/Linux shell, substitute your installed Chrome executable:
 export HYPERFRAMES_BROWSER_PATH="/absolute/path/to/chrome"
 ```
 
-The helper captures command output until the command finishes, so progress may
-not appear while the first render prepares its browser. If the agent does not
-load the skill, use the explicit `SKILL.md` prompt above and confirm that it can
-execute local commands.
+If the agent does not load the skill, use the explicit `SKILL.md` prompt above
+and confirm that it can execute local commands.
+
+## Preparation and render progress (current source)
+
+The current source prints preparation/render stages and elapsed time to stderr,
+with a still-running update every 10 seconds while a tool is busy. Browser setup
+is part of the render stage. These are stage/time updates, not frame percentages
+or estimates of remaining time. Native subprocess output is still captured for
+reports and errors. Some coding-agent tools may buffer displayed output.
+
+JSON reports stay on stdout, including when `--compact` is used. To suppress
+progress in automated runs, add `--quiet` to `prep` or `render`:
+
+```sh
+python "<skill_dir>/scripts/reel.py" render "<work_dir>" "<output.mp4>" --compact --quiet
+```
+
+`--quiet` suppresses progress only; errors, exit codes, and quality checks remain
+unchanged. Use a clone or newly built skill archive for these progress updates;
+the published v1.0.3 ZIP predates them.
 
 ## Token-efficient editing
 

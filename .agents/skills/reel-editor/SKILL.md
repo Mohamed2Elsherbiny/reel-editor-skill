@@ -137,6 +137,10 @@ host's normal permission flow for processes, downloads, and media access.
   and `render-report.json`; raw browser checks remain in `check-report.json`.
   Nonzero finding counts need review, and passing checks still require looking
   at the contact sheets. Process failures can still include detailed errors.
+- Preparation and rendering print stage/elapsed updates to stderr while tools
+  run; stdout remains JSON. Add `--quiet` to `prep` or `render` when progress
+  would add unnecessary context. Quiet mode keeps errors and quality checks.
+  Stage/time updates do not establish a frame percentage or time remaining.
 - Prepare each input once and reuse its normalized footage, transcript, assets,
   and inspection images unless the input or preparation settings change. Keep
   a short `edit-plan.md` with duration, chapter ranges, relevant files, motion

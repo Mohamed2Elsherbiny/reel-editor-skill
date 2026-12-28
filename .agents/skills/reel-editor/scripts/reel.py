@@ -9,6 +9,8 @@ import shutil
 import struct
 import subprocess
 import sys
+import threading
+import time
 import wave
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -119,6 +121,55 @@ def cmd_setup():
     if proc.stderr:
         print(proc.stderr, file=sys.stderr)
     return cmd_doctor()
+
+
+class ProgressReporter:
+    """Flush stage/elapsed updates to stderr while blocking tools run."""
+
+    def __init__(self, label, quiet=False, interval=10.0):
+        if interval <= 0:
+            raise ValueError("Progress interval must be positive.")
+        self.label = label
+        self.quiet = quiet
+        self.interval = interval
+        self._stop = threading.Event()
+        self._lock = threading.Lock()
+        self._thread = None
+        self._stage = label
+
+    def __enter__(self):
+        self._started = time.monotonic()
+        self.stage(f"{self.label} started")
+        if not self.quiet:
+            self._thread = threading.Thread(target=self._heartbeat, daemon=True)
+            self._thread.start()
+        return self
+
+    def _write(self, message):
+        elapsed = time.monotonic() - self._started
+        print(f"[reel] {message} ({elapsed:.0f}s elapsed)", file=sys.stderr, flush=True)
+
+    def stage(self, message):
+        with self._lock:
+            self._stage = message
+            if not self.quiet:
+                self._write(message)
+
+    def _heartbeat(self):
+        while not self._stop.wait(self.interval):
+            with self._lock:
+                if not self._stop.is_set():
+                    self._write(f"{self._stage}; still running")
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join()
+        if not self.quiet:
+            outcome = "complete" if exc_type is None else (
+                "interrupted" if issubclass(exc_type, KeyboardInterrupt) else "failed"
+            )
+            self._write(f"{self.label} {outcome}")
 
 
 def run_cmd(cmd, cwd=None, check=True, env=None):
@@ -335,7 +386,12 @@ def emit_report(report, report_path, compact=False, compact_report=None):
         print(json.dumps(report, indent=2))
 
 
-def cmd_prep(raw_video, work_dir, compact=False):
+def cmd_prep(raw_video, work_dir, compact=False, quiet=False):
+    with ProgressReporter("Preparation", quiet=quiet) as progress:
+        _prepare(raw_video, work_dir, compact, progress)
+
+
+def _prepare(raw_video, work_dir, compact, progress):
     raw_abs = os.path.abspath(raw_video)
     if not os.path.isfile(raw_abs):
         raise FileNotFoundError(f"Raw video not found: {raw_abs}")
@@ -346,11 +402,14 @@ def cmd_prep(raw_video, work_dir, compact=False):
         raise FileExistsError(f"Use a new work directory; project already exists: {hf_app}")
     frames_dir = os.path.join(work_abs, "frames")
     os.makedirs(frames_dir, exist_ok=True)
+    progress.stage("Staging local assets")
     copy_resources(hf_app)
 
+    progress.stage("Inspecting input video")
     meta = probe_media(raw_abs)
     source_mp4 = os.path.join(hf_app, "assets", "source.mp4")
 
+    progress.stage("Normalizing footage and audio")
     vf_parts = []
     if meta["is_hdr"]:
         vf_parts.extend([
@@ -381,6 +440,7 @@ def cmd_prep(raw_video, work_dir, compact=False):
     duration = norm_meta["duration"]
     stage_template(hf_app, duration, has_audio=norm_meta["has_audio"])
 
+    progress.stage("Extracting inspection images")
     grid_fps = 20.0 / duration
     grid_png = os.path.join(frames_dir, "grid.png")
     run_cmd([
@@ -404,9 +464,11 @@ def cmd_prep(raw_video, work_dir, compact=False):
     timeline_txt = None
     silence_count = 0
     if norm_meta["has_audio"]:
+        progress.stage("Preparing speech inspection audio")
         audio_mp3, timeline_txt, silence_lines = build_speech_timeline(source_mp4, work_abs)
         silence_count = len(silence_lines)
 
+    progress.stage("Writing preparation report")
     summary = {
         "raw_video": raw_abs,
         "work_dir": work_abs,
@@ -497,7 +559,12 @@ def cmd_verify(work_dir, times_csv=None, compact=False):
         sys.exit(1)
 
 
-def cmd_render(work_dir, output_mp4, compact=False):
+def cmd_render(work_dir, output_mp4, compact=False, quiet=False):
+    with ProgressReporter("Render", quiet=quiet) as progress:
+        _render(work_dir, output_mp4, compact, progress)
+
+
+def _render(work_dir, output_mp4, compact, progress):
     hf_app = os.path.join(os.path.abspath(work_dir), "hf_app")
     out_abs = os.path.abspath(output_mp4)
     if Path(out_abs).suffix.lower() != ".mp4":
@@ -506,16 +573,19 @@ def cmd_render(work_dir, output_mp4, compact=False):
         raise FileExistsError(f"Output exists; choose a new filename: {out_abs}")
     os.makedirs(os.path.dirname(out_abs), exist_ok=True)
 
+    progress.stage("Rendering video (including browser setup)")
     run_cmd(
         hf_command(["render", "--fps", "30", "--quality", "high", "--output", out_abs], hf_app),
         cwd=hf_app,
         check=True,
     )
 
+    progress.stage("Checking rendered video")
     meta = probe_media(out_abs)
     lufs_line = None
     measured_lufs = None
     if meta["has_audio"]:
+        progress.stage("Measuring rendered loudness")
         eb = run_cmd(
             ["ffmpeg", "-i", out_abs, "-af", "ebur128=framelog=quiet", "-f", "null", "-"],
             check=False,
@@ -546,6 +616,7 @@ def cmd_render(work_dir, output_mp4, compact=False):
         "measured_loudness", "loudness_within_1_lu",
     )}
     brief["ok"] = dimensions_ok and not loudness_failed
+    progress.stage("Writing render report")
     emit_report(result, Path(work_dir, "render-report.json"), compact, brief)
     if not dimensions_ok:
         raise RuntimeError("Rendered output does not match 1080x1920 at 30 fps; see render-report.json.")
@@ -572,6 +643,9 @@ def main(argv=None):
     for command in (prep, verify, render):
         command.add_argument("--compact", action="store_true",
                              help="Print concise JSON; retain the complete report on disk.")
+    for command in (prep, render):
+        command.add_argument("--quiet", action="store_true",
+                             help="Suppress stage/elapsed progress on stderr; keep errors and reports.")
     argv = sys.argv[1:] if argv is None else argv
     if not argv:
         parser.print_help()
@@ -584,11 +658,11 @@ def main(argv=None):
     if args.command == "sample":
         cmd_sample(args.work_dir)
     elif args.command == "prep":
-        cmd_prep(args.raw_video, args.work_dir, compact=args.compact)
+        cmd_prep(args.raw_video, args.work_dir, compact=args.compact, quiet=args.quiet)
     elif args.command == "verify":
         cmd_verify(args.work_dir, args.times, compact=args.compact)
     elif args.command == "render":
-        cmd_render(args.work_dir, args.output_mp4, compact=args.compact)
+        cmd_render(args.work_dir, args.output_mp4, compact=args.compact, quiet=args.quiet)
 
 
 if __name__ == "__main__":

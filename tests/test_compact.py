@@ -140,7 +140,7 @@ class CompactReportTests(unittest.TestCase):
         with patch.object(reel, "hf_command", side_effect=lambda args, cwd: ["hyperframes"] + args), \
                 patch.object(reel, "run_cmd", side_effect=process), \
                 patch.object(reel, "probe_media", return_value=meta):
-            reel.cmd_render(str(work), str(output), compact=compact)
+            reel.cmd_render(str(work), str(output), compact=compact, quiet=True)
 
     def test_compact_render_keeps_complete_report_and_default_shape(self):
         meta = {"width": 1080, "height": 1920, "r_frame_rate": "30/1", "duration": 12, "has_audio": False}
@@ -185,7 +185,7 @@ class CompactReportTests(unittest.TestCase):
             output = Path(temp) / "existing.mp4"
             output.write_bytes(b"user output")
             with patch.object(reel, "run_cmd") as engine, self.assertRaises(FileExistsError):
-                reel.cmd_render(temp, str(output), compact=True)
+                reel.cmd_render(temp, str(output), compact=True, quiet=True)
             self.assertEqual(output.read_bytes(), b"user output")
             engine.assert_not_called()
 
@@ -201,9 +201,14 @@ class CompactReportTests(unittest.TestCase):
             for compact in (False, True):
                 work = base / f"prepared {compact}"
                 args = [sys.executable, "-B", str(HELPER), "prep", str(source), str(work)]
-                if compact: args.append("--compact")
+                if compact: args.extend(["--compact", "--quiet"])
                 proc = subprocess.run(args, cwd=base, env=env, check=True, capture_output=True,
                                       text=True, encoding="utf-8")
+                if compact:
+                    self.assertEqual(proc.stderr, "")
+                else:
+                    self.assertIn("Normalizing footage and audio", proc.stderr)
+                    self.assertIn("Preparation complete", proc.stderr)
                 result = json.loads(proc.stdout)
                 full = json.loads((work / "prep.json").read_text())
                 self.assertEqual(full["raw_video"], str(source))
