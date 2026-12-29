@@ -64,13 +64,13 @@ inspect `git remote -v` before changing it. For a fork, update the README clone 
 ## Set up the project page
 
 In the repository's About settings, paste the description and topics above.
-Keep Issues enabled for feedback. The included Tests workflow runs after the
-first push; its hosted results have not run while the repository is local.
+Keep Issues enabled for feedback. The included Tests workflow runs for pull
+requests and pushes to `main`; check its latest GitHub Actions results.
 Local browser/render checks are documented in README.md and CONTRIBUTING.md.
 
 ## Publish a release
 
-The current release is **v1.0.3**; the first release remains v1.0.0.
+The current release is **v1.0.4**; the first release remains v1.0.0.
 Keep the root and installed-skill package versions and lockfile metadata in sync,
 then run the regression suite and build the archive:
 
@@ -81,17 +81,19 @@ python scripts/package_skill.py
 
 Check the ZIP in an independent installation, commit/push the release changes,
 and wait for all Tests jobs on that commit to pass. Create a GitHub release tagged
-`v1.0.3` at that exact validated commit, titled **Reel Editor Skill v1.0.3**, and
-attach `dist/reel-editor-skill-1.0.3.zip`.
+`v1.0.4` at that exact validated commit, titled **Reel Editor Skill v1.0.4**, and
+attach `dist/reel-editor-skill-1.0.4.zip`.
 
 The archive contains one `reel-editor/` skill folder and excludes dependencies,
 private footage, working files, and caches. Verify the public download's checksum
 against the tested archive and update active installation links for each release.
 Preserve older release assets and version-specific test records.
 
-The v1.0.3 release adds compact preparation, verification, and rendering reports,
-with full diagnostics on disk and the same quality checks. The skill guides
-agents to reuse preparation outputs and edit affected compositions. It retains
-the earlier timed transcript guide, caption-clearance reminders, portability
-regressions, and `doctor.next_steps` setup hints.
-The agent authors the edit; the Python helper prepares, checks, and renders it.
+The v1.0.4 release adds preparation/render progress, optional declarative edit
+plans and compilation/audit, optional face-aware framing and geometry checks,
+and the repository-level spoken-edit eval harness. It includes compiler path
+containment, reserved player/caption chapter ids, and regression coverage.
+Windows and Linux CI both provide the speech tool to run the complete suite.
+Earlier compact reports, targeted-edit guidance, transcript documentation,
+caption-clearance reminders, and doctor setup hints are retained.
+The agent chooses the edit; the helper prepares, compiles/checks, and renders it.

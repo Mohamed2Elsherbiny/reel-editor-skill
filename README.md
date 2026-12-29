@@ -8,9 +8,12 @@ animated titles, short captions, highlighted words, lists, and graphics.
 The agent understands the speech and writes the edit. The Python helper prepares
 the footage, checks the layout, and renders the MP4.
 
-**[Download the v1.0.3 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.3/reel-editor-skill-1.0.3.zip)** (~169 KB) · [Release notes](https://github.com/aliibtisam1001/reel-editor-skill/releases/tag/v1.0.3)
+**[Download the v1.0.4 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.4/reel-editor-skill-1.0.4.zip)** (~222 KB) · [Release notes](https://github.com/aliibtisam1001/reel-editor-skill/releases/tag/v1.0.4)
 
 Extract the ZIP and follow the [standalone skill setup](#option-b-install-it-as-a-skill-in-another-agent) below.
+
+v1.0.4 adds preparation/render progress, optional JSON edit plans with compilation
+and audit, and optional face-aware framing and geometry checks.
 
 **Output target:** 1080 x 1920, 30 fps, speech near -14 LUFS.
 
@@ -70,7 +73,7 @@ For Windows, use your video's full Windows path inside the quotes.
 
 ### Option B: Install it as a skill in another agent
 
-1. Download the [v1.0.3 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.3/reel-editor-skill-1.0.3.zip), extract it, and copy the included `reel-editor/` folder
+1. Download the [v1.0.4 skill ZIP](https://github.com/aliibtisam1001/reel-editor-skill/releases/download/v1.0.4/reel-editor-skill-1.0.4.zip), extract it, and copy the included `reel-editor/` folder
    into your agent's skill location. If using a clone instead, copy
    `.agents/skills/reel-editor/`. Copy the entire folder, including `SKILL.md`,
    `scripts/`, `references/`, `resources/`, `LICENSE`, `package.json`, and
@@ -126,7 +129,28 @@ access; subsequent edits use the installed local assets and tools.
 
 ### Tested standalone installation
 
-**v1.0.3 ZIP check:** The exact ZIP passed installation in a new Windows
+**v1.0.4 ZIP check:** The exact 39-file ZIP passed installation in a new Windows
+project folder outside this repository, with an empty npm cache. `setup`
+installed the pinned skill-local CLI, and `doctor` reported ready. The test used
+separate Hyperframes configuration/cache directories and preserved the normal
+Windows profile for Chrome.
+
+A synthetic spoken input with supplied face boxes and a phrase-timed transcript
+passed preparation, `faces`, `plan init`, compilation, transcript audit, full
+browser verification, and rendering. Output was 1080 x 1920, 30 fps, 16.2 seconds,
+at -14.3 LUFS. The bundled silent sample also passed browser verification and a
+12-second render. Contact sheets were inspected; the spoken edit had one reviewed
+timeline-density advisory and no runtime, layout, contrast, or geometry errors.
+Progress stayed on stderr, JSON remained parseable on stdout, and `--quiet`
+suppressed progress. All 76 local regression tests passed with zero skips.
+
+The test reused installed Python 3.12.10, Node.js 26.13.1, FFmpeg/FFprobe 9.1,
+and Google Chrome selected with `HYPERFRAMES_BROWSER_PATH`. It used synthetic
+speech from the repository's eval fixture generator; no original reel projects
+or personal footage were needed. Other agents' discovery interfaces, automatic
+browser download, optional ASR, and actual OpenCV face detection were not tested.
+
+**Earlier v1.0.3 ZIP check:** The exact ZIP passed installation in a new Windows
 folder outside this repository, with a fresh application profile and empty npm
 cache. `setup` installed the pinned skill-local CLI, and `doctor` reported ready.
 Compact preparation passed on a synthetic silent input. The bundled sample
@@ -315,9 +339,10 @@ export HYPERFRAMES_BROWSER_PATH="/absolute/path/to/chrome"
 If the agent does not load the skill, use the explicit `SKILL.md` prompt above
 and confirm that it can execute local commands.
 
-## Preparation and render progress (current source)
+## Preparation and render progress (v1.0.4+)
 
-The current source prints preparation/render stages and elapsed time to stderr,
+Starting with v1.0.4, the released skill prints preparation/render stages and
+elapsed time to stderr,
 with a still-running update every 10 seconds while a tool is busy. Browser setup
 is part of the render stage. These are stage/time updates, not frame percentages
 or estimates of remaining time. Native subprocess output is still captured for
@@ -331,8 +356,7 @@ python "<skill_dir>/scripts/reel.py" render "<work_dir>" "<output.mp4>" --compac
 ```
 
 `--quiet` suppresses progress only; errors, exit codes, and quality checks remain
-unchanged. Use a clone or newly built skill archive for these progress updates;
-the published v1.0.3 ZIP predates them.
+unchanged. These updates are included in the v1.0.4 skill ZIP.
 
 ## Token-efficient editing
 
@@ -420,7 +444,7 @@ Build an installable skill archive with:
 python scripts/package_skill.py
 ```
 
-This writes `dist/reel-editor-skill-1.0.3.zip`, containing the `reel-editor/`
+This writes `dist/reel-editor-skill-1.0.4.zip`, containing the `reel-editor/`
 skill folder with instructions, scripts, local assets, manifests, and licenses.
 Dependencies, personal media, caches, and test work are excluded. Extract it
 into a supported agent's skill location, then run its `setup` command. The
