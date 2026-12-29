@@ -427,10 +427,21 @@ Open starter tasks include:
 - [#7: Verify GitHub Copilot for VS Code compatibility](https://github.com/aliibtisam1001/reel-editor-skill/issues/7).
 - [#8: Document a tested Ubuntu standalone setup](https://github.com/aliibtisam1001/reel-editor-skill/issues/8).
 - [#13: Verify v1.0.1 automatic skill discovery in other coding agents](https://github.com/aliibtisam1001/reel-editor-skill/issues/13).
+- [#20: Fix malformed closing-chapter cue validation](https://github.com/aliibtisam1001/reel-editor-skill/issues/20).
+- [#21: Test compiler rollback after an interrupted file replacement](https://github.com/aliibtisam1001/reel-editor-skill/issues/21).
+- [#22: Add a complete portable edit-plan example](https://github.com/aliibtisam1001/reel-editor-skill/issues/22).
 
 These tasks are labeled `good first issue` and `help wanted`. Follow the issue links
 for current status, or read the [starter-task page](docs/GOOD_FIRST_ISSUES.md) for
 scope, acceptance criteria, the existing compatibility tasks, and completed work.
+
+Larger enhancements labeled `help wanted`:
+
+- [#18: Import plain-text SRT transcripts for plan init and audit](https://github.com/aliibtisam1001/reel-editor-skill/issues/18).
+- [#19: Warn when planned cards or callouts overlap active captions](https://github.com/aliibtisam1001/reel-editor-skill/issues/19).
+
+The starter-task page includes scope and acceptance criteria for these follow-ups
+to the optional edit-plan workflow from [PR #17](https://github.com/aliibtisam1001/reel-editor-skill/pull/17).
 
 Completed contributions from [sajjalf23](https://github.com/sajjalf23):
 [#9 - Standalone paths with spaces and Unicode](https://github.com/aliibtisam1001/reel-editor-skill/issues/9)
@@ -451,8 +462,7 @@ into a supported agent's skill location, then run its `setup` command. The
 archive builder is also available as `npm run package:skill`.
 
 The GitHub workflow runs the regression suite on Linux and Windows with Python
-3.10 and 3.12, and checks that the skill archive builds. CI installs FFmpeg on
-both operating systems, installs `espeak-ng` on Linux for the offline eval
-end-to-end test, and verifies the media tools before running tests, including
-the audio normalization and eval checks. Browser rendering and ASR are separate
-local checks. Hosted CI results appear only after pushing.
+3.10 and 3.12, and checks that the skill archive builds. CI provides FFmpeg,
+FFprobe, and `espeak-ng` on both operating systems, and verifies those tools
+before running tests, including the audio normalization and eval checks. Browser
+rendering and ASR are separate local checks. Hosted CI results appear after pushing.

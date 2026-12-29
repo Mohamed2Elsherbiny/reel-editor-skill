@@ -2,8 +2,10 @@
 
 Pick an [open starter issue](https://github.com/aliibtisam1001/reel-editor-skill/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22)
 and comment there to coordinate work. Check the issue's current status before
-starting. Tasks #7, #8, and #13 are labeled `good first issue` and
-`help wanted`, with `documentation` or `enhancement` labels for their scope.
+starting. Tasks #7, #8, #13, and #20-#22 are labeled `good first issue` and
+`help wanted`, with `bug`, `documentation`, or `enhancement` labels for their scope.
+The larger follow-ups #18 and #19 are labeled `enhancement` and `help wanted`;
+they are listed separately below.
 
 For a different idea, search
 [existing issues](https://github.com/aliibtisam1001/reel-editor-skill/issues)
@@ -90,6 +92,91 @@ and link existing reports rather than repeating an investigation. This is a
 verification gap, not a confirmed discovery bug. One tested agent is a useful
 first contribution; leave other agents and spoken editing unverified unless
 actually tested.
+
+### [#20 - Return validation findings for malformed closing-chapter cue times](https://github.com/aliibtisam1001/reel-editor-skill/issues/20)
+
+Scope: a focused validation fix and regression tests; no plan-format changes.
+
+Acceptance criteria:
+
+- Reproduce the invalid final-chapter `card.at` value shown in the issue.
+- Return actionable findings instead of an uncaught numeric-conversion exception.
+- Validate cue structure and times before calculating the closing hold; retain real errors rather than coercing invalid input.
+- Cover the affected heading, item, card, and callout paths while preserving valid-plan checks and compiler error reports.
+
+Start in [plan_model.py](../.agents/skills/reel-editor/scripts/plan_model.py)
+and [test_edit_plan.py](../tests/test_edit_plan.py). The minimal reproduction
+needs no browser or media file when asset lookup is omitted.
+
+### [#21 - Test compiler rollback after an interrupted file replacement](https://github.com/aliibtisam1001/reel-editor-skill/issues/21)
+
+Scope: one focused data-preservation regression using the existing temporary
+project fixtures and Python's standard library.
+
+Acceptance criteria:
+
+- Compile a valid project, then change its plan to update, add, and remove generated files.
+- Simulate a one-time failure during final manifest replacement, allowing rollback to run normally.
+- Assert that original HTML, removed compositions, and manifest bytes are restored, newly generated files are removed, and unrelated user files are untouched.
+- Check staging cleanup and keep the test independent of browser, network, and media rendering on Windows/Linux Python 3.10/3.12.
+
+Start in [compiler.py](../.agents/skills/reel-editor/scripts/compiler.py) and
+[test_edit_plan.py](../tests/test_edit_plan.py). Assert restored file state rather
+than exact internal call counts. Make a minimal implementation fix only if the
+test reveals a rollback defect.
+
+### [#22 - Add a complete portable declarative edit-plan example](https://github.com/aliibtisam1001/reel-editor-skill/issues/22)
+
+Scope: one small, hand-authored JSON example and concise instructions, kept
+inside the installable skill.
+
+Acceptance criteria:
+
+- Provide a valid 12-second fictional plan with safe chapter ids, complete coverage, short caption beats, a subtle zoom, and a readable closing hold.
+- Link the example relatively from the [edit-plan guide](../.agents/skills/reel-editor/references/edit-plan.md), and check that both the file and link work in the packaged ZIP.
+- Explain how to prepare matching synthetic input and run compile, audit, verify, and render; do not assume `sample` supplies the required `prep.json`.
+- Test validation, compilation, and audit against a temporary project. Follow the contributing checks and report browser/render coverage honestly.
+
+Keep captions explicitly fictional. Real edits need the actual prepared duration
+and supplied or observed speech timings. Use no personal media or absolute paths.
+
+## Larger follow-up tasks
+
+These tasks extend the optional edit-plan workflow introduced in
+[PR #17](https://github.com/aliibtisam1001/reel-editor-skill/pull/17). Both have
+`help wanted` labels, but are broader than the starter tasks above.
+
+### [#18 - Support plain-text SRT transcripts in plan init and audit](https://github.com/aliibtisam1001/reel-editor-skill/issues/18)
+
+Scope: add `.srt` input to the existing transcript loader using the standard
+library, retaining phrase-text and word-JSON compatibility.
+
+Acceptance criteria:
+
+- Parse cue indices, millisecond timestamp ranges, multiline plain-text cues, UTF-8 BOM, and LF/CRLF files.
+- Preserve supplied wording and cue boundaries; identify estimated inner timings when splitting cues into shorter captions.
+- Report malformed ranges, overlaps, and out-of-video bounds through existing findings.
+- Add parser/integration regressions and a fictional example in the portable transcript guide.
+
+Start in [transcript.py](../.agents/skills/reel-editor/scripts/transcript.py).
+WebVTT, inline subtitle styling, ASR, and translation are outside this task.
+
+### [#19 - Warn when planned cards or callouts overlap active captions](https://github.com/aliibtisam1001/reel-editor-skill/issues/19)
+
+Scope: advisory checks for declarative plans, comparing estimated rectangles
+only when the elements' visible time ranges overlap. Face data is not required.
+
+Acceptance criteria:
+
+- Report a stable warning code, element identities, overlapping time range, and useful position information.
+- Test a collision, spatial separation, temporal separation, and a project without face data; touching time boundaries must not count as overlap.
+- Preserve report fields, compact counts, exit behavior, and the five-key face-geometry section.
+- Explain that estimated bounds cannot prove all rendered frames are clear, and keep visual review required.
+
+Start in [audit.py](../.agents/skills/reel-editor/scripts/audit.py) and the layout
+helpers in [plan_model.py](../.agents/skills/reel-editor/scripts/plan_model.py).
+Automatic repositioning, stickers, and full browser/CSS/GSAP motion analysis are
+outside this first pass.
 
 ## Completed starter tasks
 
