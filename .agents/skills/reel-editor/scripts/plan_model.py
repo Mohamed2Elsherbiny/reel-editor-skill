@@ -79,18 +79,33 @@ def _text_box(text, left, top, width, layout, allow_break=False):
 
 
 def plan_chapter_reveals(chapter):
-    """Local reveal times for every animated element in a chapter."""
+    """Local reveal times for every animated element in a chapter.
+
+    Invalid cue values are returned as-is (never coerced), so callers can
+    check ``is_number`` on every entry and skip the closing-hold calculation
+    until validation has reported the real problem.
+    """
+    def cue(value):
+        if value is None:
+            return 0.0
+        return float(value) if is_number(value) else value
+
     times = [0.0]
     if chapter.get("kind") != "hook":
-        times.append(float(chapter.get("heading_at", 0.0) or 0.0))
-    for sticker in chapter.get("stickers") or []:
-        times.append(float(sticker.get("at", 0.0) or 0.0))
-    for item in chapter.get("items") or []:
-        times.append(float(item.get("at", 0.0) or 0.0))
-    if chapter.get("card"):
-        times.append(float(chapter["card"].get("at", 0.0) or 0.0))
-    if chapter.get("callout"):
-        times.append(float(chapter["callout"].get("at", 0.0) or 0.0))
+        times.append(cue(chapter.get("heading_at", 0.0)))
+    for key in ("stickers", "items"):
+        entries = chapter.get(key)
+        if entries is None:
+            continue
+        if not isinstance(entries, list):
+            times.append(entries)
+            continue
+        for entry in entries:
+            times.append(cue(entry.get("at", 0.0)) if isinstance(entry, dict) else entry)
+    for key in ("card", "callout"):
+        entry = chapter.get(key)
+        if entry:
+            times.append(cue(entry.get("at", 0.0)) if isinstance(entry, dict) else entry)
     return times
 
 
@@ -99,9 +114,12 @@ def plan_closing_hold(plan):
     if not chapters:
         return None
     last = chapters[-1]
-    if not is_number(last.get("duration")):
+    if not isinstance(last, dict) or not is_number(last.get("duration")):
         return None
-    latest = max(plan_chapter_reveals(last), default=0.0)
+    reveals = plan_chapter_reveals(last)
+    if not all(is_number(t) for t in reveals):
+        return None
+    latest = max(reveals, default=0.0)
     return round(float(last["duration"]) - latest, 6)
 
 
