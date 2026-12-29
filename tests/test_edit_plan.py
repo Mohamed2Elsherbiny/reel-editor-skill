@@ -4,7 +4,9 @@ import copy
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
+import shutil
 import sys
 import tempfile
 import unittest
@@ -184,6 +186,106 @@ class TranscriptAndPlanTests(unittest.TestCase):
 class CompilerTests(unittest.TestCase):
     def write_plan(self, work, plan):
         (work / "edit-plan.json").write_text(json.dumps(plan, indent=2), encoding="utf-8")
+
+    def test_reserved_chapter_ids_fail_before_changing_generated_files(self):
+        schema = json.loads((SKILL / "resources/edit-plan.schema.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(schema["$defs"]["slug"]["not"]["enum"]),
+                         plan_model.RESERVED_CHAPTER_IDS)
+        for cid in sorted(plan_model.RESERVED_CHAPTER_IDS):
+            with self.subTest(chapter_id=cid), tempfile.TemporaryDirectory() as temp:
+                work = make_work(Path(temp) / "work")
+                plan = base_plan()
+                plan["chapters"][0]["id"] = cid
+                self.write_plan(work, plan)
+                before = {p.relative_to(work): p.read_bytes()
+                          for p in (work / "hf_app").rglob("*") if p.is_file()}
+                with self.assertRaises(ValueError):
+                    compiler.compile_project(work, force=True)
+                report = json.loads((work / "compile-report.json").read_text(encoding="utf-8"))
+                self.assertIn("chapter_id_reserved", {f["code"] for f in report["errors"]})
+                after = {p.relative_to(work): p.read_bytes()
+                         for p in (work / "hf_app").rglob("*") if p.is_file()}
+                self.assertEqual(before, after)
+                self.assertFalse((work / ".reel-generated.json").exists())
+
+    def test_invalid_manifest_paths_cannot_delete_or_overwrite_files_even_with_force(self):
+        with tempfile.TemporaryDirectory() as temp:
+            work = make_work(Path(temp) / "work")
+            self.write_plan(work, base_plan())
+            compiler.compile_project(work)
+            sentinel = work / "keep-me.txt"
+            sentinel.write_bytes(b"Keep this user file")
+            manifest_path = work / ".reel-generated.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            before = {p.relative_to(work): p.read_bytes()
+                      for p in (work / "hf_app").rglob("*") if p.is_file()}
+            changed = base_plan()
+            changed["chapters"][0]["title"] = "Changed story"
+            self.write_plan(work, changed)
+            bad_paths = [
+                "../keep-me.txt", "compositions/../../keep-me.txt", str(sentinel.resolve()),
+                "/tmp/keep-me.txt", "C:/keep-me.txt", "C:keep-me.txt", "\\\\host/share/file.html",
+                "compositions\\ch1.html", "./index.html", "compositions/../index.html",
+                "compositions//ch1.html", "assets/source.mp4", "index.html:stream", "",
+            ]
+            for relative in bad_paths:
+                for force in (False, True):
+                    with self.subTest(path=relative, force=force):
+                        bad = copy.deepcopy(manifest)
+                        bad["files"][relative] = hashlib.sha256(sentinel.read_bytes()).hexdigest()
+                        manifest_path.write_text(json.dumps(bad), encoding="utf-8")
+                        manifest_bytes = manifest_path.read_bytes()
+                        with self.assertRaises(ValueError):
+                            compiler.compile_project(work, force=force)
+                        self.assertEqual(sentinel.read_bytes(), b"Keep this user file")
+                        self.assertEqual(manifest_path.read_bytes(), manifest_bytes)
+                        self.assertEqual(before, {p.relative_to(work): p.read_bytes()
+                                                 for p in (work / "hf_app").rglob("*") if p.is_file()})
+                        report = json.loads((work / "compile-report.json").read_text(encoding="utf-8"))
+                        self.assertEqual(report["errors"][0]["code"], "manifest_invalid")
+                        self.assertEqual(list(work.glob(".compile-stage-*")), [])
+
+    def test_linked_compositions_directory_cannot_escape_project(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            work = make_work(base / "work")
+            self.write_plan(work, base_plan())
+            compiler.compile_project(work)
+            compositions = work / "hf_app/compositions"
+            outside = base / "outside"
+            shutil.copytree(compositions, outside)
+            compositions.rename(work / "hf_app/saved-compositions")
+            if os.name == "nt":
+                import _winapi
+                _winapi.CreateJunction(str(outside), str(compositions))
+            else:
+                compositions.symlink_to(outside, target_is_directory=True)
+            try:
+                before = {p.name: p.read_bytes() for p in outside.iterdir()}
+                for force in (False, True):
+                    with self.subTest(force=force), self.assertRaises(ValueError):
+                        compiler.compile_project(work, force=force)
+                self.assertEqual(before, {p.name: p.read_bytes() for p in outside.iterdir()})
+            finally:
+                if os.name == "nt":
+                    os.rmdir(compositions)
+                else:
+                    compositions.unlink()
+
+    def test_invalid_manifest_hash_is_rejected_before_writes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            work = make_work(Path(temp) / "work")
+            self.write_plan(work, base_plan())
+            compiler.compile_project(work)
+            target = work / "hf_app/index.html"
+            before = target.read_bytes()
+            manifest_path = work / ".reel-generated.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["files"]["index.html"] = "invalid hash"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                compiler.compile_project(work, force=True)
+            self.assertEqual(target.read_bytes(), before)
 
     def test_compile_generates_deterministic_html_manifest_and_recompiles(self):
         with tempfile.TemporaryDirectory() as temp:

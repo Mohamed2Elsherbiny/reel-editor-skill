@@ -31,8 +31,9 @@ python scripts/package_skill.py
 The runtime tests use Python's standard library. Audio regression tests use
 FFmpeg and FFprobe, and the expected-failure/e2e eval tests also use `espeak-ng`;
 those tests are skipped when the tools are unavailable. GitHub Actions tests
-Linux and Windows on Python 3.10 and 3.12; both operating systems install FFmpeg
-and verify FFmpeg/FFprobe, and Linux also installs `espeak-ng`. Have FFmpeg,
+Linux and Windows on Python 3.10 and 3.12; both operating systems provide and
+verify FFmpeg, FFprobe, and `espeak-ng`. The Windows workflow extracts a pinned,
+checksum-verified speech tool and sets its data path. Have FFmpeg,
 FFprobe, and `espeak-ng` on PATH locally to run the full regression suite
 without skips.
 

@@ -35,6 +35,8 @@ and `zooms`.
 
 - **Chapters** cover the whole video without gaps or overlap, beginning at 0,
   ending at `duration`, with unique safe slug `id` values (`ch1`, `how-to`).
+  The player ids `captions`, `main`, `root`, `video-stage`, and `main-video`
+  are reserved and cannot be used as chapter ids.
   Kinds: `hook` (`title`, optional `accent`, `stickers`), `section` (`heading`,
   optional `accent`, `heading_at`, `stickers`, `callout`), `list` (`heading`,
   required `items[{text, at, highlight?}]`, optional `callout`), and `card`
@@ -59,6 +61,10 @@ compile it may replace the prep starter `index.html` only when its hash matches
 `starter_index_sha256` in `prep.json`; other existing composition files are
 left alone unless `--force`. Writes are staged and applied with rollback, and
 obsolete generated files that were not modified are removed.
+Manifest entries are limited to `index.html` and `compositions/<slug>.html`
+inside `hf_app`. Absolute paths, traversal, non-generated assets, and linked
+files/directories (including Windows junctions) are rejected before any
+generated files change, even with `--force`.
 
 Generated HTML uses the bundled template CSS, fonts, and GSAP timeline markers
 (`window.__timelines`) so browser verify/render still applies. Timeline scripts

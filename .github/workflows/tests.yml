@@ -33,14 +33,29 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: choco install ffmpeg --yes --no-progress --limit-output
+      - name: Extract espeak-ng on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = Join-Path $env:RUNNER_TEMP 'espeak-ng.msi'
+          Invoke-WebRequest 'https://github.com/espeak-ng/espeak-ng/releases/download/1.52.0/espeak-ng.msi' -OutFile $installer
+          $expected = '7F673C709EA5DD579D3B5EBB98688CC575328A6AB7438D2BC405B88CEDAEAFB9'
+          if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash -ne $expected) { throw 'espeak-ng checksum mismatch' }
+          $destination = Join-Path $env:RUNNER_TEMP 'espeak-ng'
+          $arguments = @('/a', ('"' + $installer + '"'), '/qn', ('TARGETDIR="' + $destination + '"'))
+          $process = Start-Process msiexec.exe -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "espeak-ng extraction failed: $($process.ExitCode)" }
+          $speechDir = Join-Path $destination 'eSpeak NG'
+          $speechDir | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          "ESPEAK_DATA_PATH=$(Join-Path $speechDir 'espeak-ng-data')" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Verify FFmpeg and FFprobe
         shell: python
         run: |
           import subprocess
           for tool in ("ffmpeg", "ffprobe"):
               subprocess.run([tool, "-version"], check=True)
-      - name: Verify espeak-ng on Linux
-        if: runner.os == 'Linux'
+      - name: Verify espeak-ng
         run: espeak-ng --version
       - name: Run regression tests
         run: python -m unittest discover -s tests -v

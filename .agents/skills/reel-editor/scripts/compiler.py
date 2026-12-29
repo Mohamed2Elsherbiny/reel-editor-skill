@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import tempfile
 
 import framing
@@ -324,7 +325,38 @@ def _fail_report(work_dir, report_base, code, message, exc_type=ValueError):
     raise error
 
 
-def _load_manifest(path):
+def _is_link(path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return False
+    return stat.S_ISLNK(info.st_mode) or bool(
+        getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    )
+
+
+def _generated_target(hf_app, relative):
+    """Accept only compiler-owned HTML paths, without links or directory escapes."""
+    if not isinstance(relative, str) or not re.fullmatch(
+        r"index\.html|compositions/[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.html", relative
+    ):
+        raise ValueError(f"Invalid generated-file path: {relative!r}")
+    if relative != "index.html" and len(Path(relative).stem) > 48:
+        raise ValueError(f"Invalid generated-file path: {relative!r}")
+    target = hf_app
+    for part in (None, *relative.split("/")):
+        if part is not None:
+            target = target / part
+        if _is_link(target):
+            raise ValueError(f"Generated-file path must not use a link or junction: {target}")
+    if not target.resolve().is_relative_to(hf_app.resolve()):
+        raise ValueError(f"Generated-file path escapes hf_app: {relative!r}")
+    return target
+
+
+def _load_manifest(path, hf_app):
+    if _is_link(path):
+        raise ValueError(f"Generated-file manifest must not be a link or junction: {path}")
     if not path.is_file():
         return None
     try:
@@ -333,6 +365,10 @@ def _load_manifest(path):
         raise ValueError(f"Generated-file manifest is not valid JSON: {path}: {exc}") from exc
     if not isinstance(data, dict) or not isinstance(data.get("files"), dict):
         raise ValueError(f"Generated-file manifest has an invalid shape: {path}")
+    for relative, digest in data["files"].items():
+        _generated_target(hf_app, relative)
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError(f"Invalid generated-file hash for {relative!r}")
     return data
 
 
@@ -404,9 +440,15 @@ def compile_project(work_dir, force=False):
     new_hashes = {relative: _sha256(data) for relative, data in new_bytes.items()}
     manifest_path = work_dir / MANIFEST_FILE
     try:
-        old_manifest = _load_manifest(manifest_path)
+        old_manifest = _load_manifest(manifest_path, hf_app)
     except ValueError as exc:
         _fail_report(work_dir, report_base, "manifest_invalid", str(exc))
+    old_files = old_manifest["files"] if old_manifest else {}
+    try:
+        targets = {relative: _generated_target(hf_app, relative)
+                   for relative in set(new_bytes) | set(old_files)}
+    except ValueError as exc:
+        _fail_report(work_dir, report_base, "generated_path_invalid", str(exc))
     plan_bytes = plan_path.read_bytes()
     manifest = {
         "version": 1,
@@ -418,10 +460,9 @@ def compile_project(work_dir, force=False):
     # Overwrite protection must be decided before anything is replaced on disk.
     refusals = []
     stale = []
-    old_files = old_manifest["files"] if old_manifest else {}
     starter_hash = prep.get("starter_index_sha256") if isinstance(prep, dict) else None
     for relative in sorted(new_bytes):
-        target = hf_app / relative
+        target = targets[relative]
         if not target.exists():
             continue
         if force:
@@ -445,7 +486,7 @@ def compile_project(work_dir, force=False):
     for relative in sorted(old_files):
         if relative in new_bytes:
             continue
-        target = hf_app / relative
+        target = targets[relative]
         if not target.exists():
             continue
         if old_manifest is not None and _sha256(target.read_bytes()) != old_files[relative]:
@@ -463,7 +504,7 @@ def compile_project(work_dir, force=False):
     written = []
     unchanged = []
     for relative in sorted(new_bytes):
-        target = hf_app / relative
+        target = targets[relative]
         if target.is_file() and target.read_bytes() == new_bytes[relative]:
             unchanged.append(relative)
         else:
@@ -483,21 +524,21 @@ def compile_project(work_dir, force=False):
         staged_manifest.write_bytes(manifest_bytes)
         manifest_target = work_dir / MANIFEST_FILE
         for relative in affected:
-            path = hf_app / relative if relative != MANIFEST_FILE else manifest_target
+            path = targets[relative] if relative != MANIFEST_FILE else manifest_target
             snapshots[relative] = path.read_bytes() if path.is_file() else None
         try:
             for relative in written:
-                target = hf_app / relative
+                target = targets[relative]
                 target.parent.mkdir(parents=True, exist_ok=True)
                 os.replace(staging / relative, target)
             for relative in stale:
-                target = hf_app / relative
+                target = targets[relative]
                 if target.exists():
                     target.unlink()
             os.replace(staged_manifest, manifest_target)
         except Exception:
             for relative, previous in snapshots.items():
-                path = hf_app / relative if relative != MANIFEST_FILE else manifest_target
+                path = targets[relative] if relative != MANIFEST_FILE else manifest_target
                 if previous is None:
                     if path.exists():
                         try:

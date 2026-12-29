@@ -19,6 +19,7 @@ RETURN_DURATION = 0.22
 STYLE_MAX_ZOOM = framing.STYLE_MAX_ZOOM
 MAX_CAPTION_WORDS = 4
 CHAPTER_KINDS = ("hook", "section", "list", "card")
+RESERVED_CHAPTER_IDS = frozenset({"captions", "main", "root", "video-stage", "main-video"})
 CHAPTER_FIELDS = {
     "hook": {"id", "kind", "start", "duration", "title", "accent", "stickers"},
     "section": {"id", "kind", "start", "duration", "heading", "accent", "heading_at", "stickers", "callout"},
@@ -302,6 +303,9 @@ def validate_plan(plan, prep_duration=None, assets_dir=None, safe_zoom_max=None)
             if not isinstance(cid, str) or not SLUG_RE.match(cid) or len(cid) > 48:
                 _add(errors, findings, "chapter_id_invalid",
                      f"{where}.id must be a safe lowercase slug (letters, digits, hyphens; max 48).")
+            elif cid in RESERVED_CHAPTER_IDS:
+                _add(errors, findings, "chapter_id_reserved",
+                     f"{where}.id {cid!r} is reserved for the generated player or captions.", chapter=cid)
             elif cid in seen_ids:
                 _add(errors, findings, "chapter_duplicate_id", f"Duplicate chapter id: {cid}.", chapter=cid)
             else:

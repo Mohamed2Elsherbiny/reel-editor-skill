@@ -30,7 +30,8 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
       "maxLength": 48,
-      "description": "Safe lowercase chapter id used in generated filenames."
+      "not": { "enum": ["captions", "main", "root", "video-stage", "main-video"] },
+      "description": "Safe lowercase chapter id used in generated filenames; player and caption ids are reserved."
     },
     "asset": {
       "type": "string",
