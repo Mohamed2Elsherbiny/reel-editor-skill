@@ -323,12 +323,22 @@ def static_audit(hf_app, duration_hint=None):
     return findings, result
 
 
+def _captions_comparable(captions):
+    """True when every caption has the text and times a transcript check needs."""
+    return all(isinstance(beat, dict) and isinstance(beat.get("text"), str)
+               and is_number(beat.get("start")) and is_number(beat.get("end"))
+               for beat in captions)
+
+
 def _caption_findings(captions, duration, source_file=None, source="plan"):
     """Semantic checks shared by plan captions and extracted HTML beat files."""
     findings = []
     previous = None
     previous_text = ""
     for index, beat in enumerate(captions):
+        # validate_plan() already reports malformed plan captions as errors.
+        if not isinstance(beat, dict) or not isinstance(beat.get("text") or "", str):
+            continue
         where = f"caption beat {index + 1}"
         start, end = beat.get("start"), beat.get("end")
         text = _norm_space(beat.get("text", ""))
@@ -624,8 +634,9 @@ def compute_geometry(work_dir, hf_app, static_result, plan=None, plan_findings=N
     # Captions: plan-derived are exact layout estimates (errors); CSS boxes warn.
     if plan is not None:
         caption_ranges = []
-        for index, caption in enumerate(plan.get("captions", [])):
-            if all(is_number(caption.get(k)) for k in ("start", "end")):
+        captions = plan.get("captions")
+        for caption in captions if isinstance(captions, list) else []:
+            if isinstance(caption, dict) and all(is_number(caption.get(k)) for k in ("start", "end")):
                 caption_ranges.append({"box": plan_model.caption_box(caption.get("text", "")),
                                        "start": float(caption["start"]), "end": float(caption["end"]),
                                        "text": caption.get("text", ""), "approximate": False,
@@ -855,7 +866,8 @@ def audit_project(work_dir, transcript_path=None):
         # Compare compiled HTML caption beats against plan when both exist.
         if static_result and isinstance(plan.get("captions"), list):
             html_beats = static_result.get("captions") or []
-            planned = [b for b in plan["captions"] if isinstance(b, dict) and b.get("text")]
+            planned = [b for b in plan["captions"] if isinstance(b, dict)
+                       and isinstance(b.get("text"), str) and b["text"]]
             if len(planned) != len(html_beats):
                 findings.append(finding(
                     "compiled_captions_mismatch",
@@ -885,8 +897,9 @@ def audit_project(work_dir, transcript_path=None):
         transcript_info = transcript_mod.transcript_summary(transcript)
         if transcript is not None:
             if plan is not None and isinstance(plan, dict) and isinstance(plan.get("captions"), list):
-                findings.extend(transcript_mod.compare_captions_to_transcript(
-                    plan["captions"], transcript, duration=duration, file="edit-plan.json", source="plan"))
+                if _captions_comparable(plan["captions"]):
+                    findings.extend(transcript_mod.compare_captions_to_transcript(
+                        plan["captions"], transcript, duration=duration, file="edit-plan.json", source="plan"))
             elif static_result:
                 findings.extend(transcript_mod.compare_captions_to_transcript(
                     static_result.get("captions", []), transcript, duration=duration,
