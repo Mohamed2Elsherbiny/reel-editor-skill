@@ -2,7 +2,7 @@
 
 Pick an [open starter issue](https://github.com/aliibtisam1001/reel-editor-skill/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22)
 and comment there to coordinate work. Check the issue's current status before
-starting. Tasks #7, #8, #13, #21, and #22 are labeled `good first issue` and
+starting. Tasks #7, #8, #13, and #21 are labeled `good first issue` and
 `help wanted`, with `documentation` or `enhancement` labels for their scope.
 The larger follow-up #19 is labeled `enhancement` and `help wanted`;
 it is listed separately below.
@@ -110,21 +110,6 @@ Start in [compiler.py](../.agents/skills/reel-editor/scripts/compiler.py) and
 than exact internal call counts. Make a minimal implementation fix only if the
 test reveals a rollback defect.
 
-### [#22 - Add a complete portable declarative edit-plan example](https://github.com/aliibtisam1001/reel-editor-skill/issues/22)
-
-Scope: one small, hand-authored JSON example and concise instructions, kept
-inside the installable skill.
-
-Acceptance criteria:
-
-- Provide a valid 12-second fictional plan with safe chapter ids, complete coverage, short caption beats, a subtle zoom, and a readable closing hold.
-- Link the example relatively from the [edit-plan guide](../.agents/skills/reel-editor/references/edit-plan.md), and check that both the file and link work in the packaged ZIP.
-- Explain how to prepare matching synthetic input and run compile, audit, verify, and render; do not assume `sample` supplies the required `prep.json`.
-- Test validation, compilation, and audit against a temporary project. Follow the contributing checks and report browser/render coverage honestly.
-
-Keep captions explicitly fictional. Real edits need the actual prepared duration
-and supplied or observed speech timings. Use no personal media or absolute paths.
-
 ## Larger follow-up tasks
 
 The task below extends the optional edit-plan workflow introduced in
@@ -158,6 +143,7 @@ outside this first pass.
 | [#10 - Supplied timed transcript guide](https://github.com/aliibtisam1001/reel-editor-skill/issues/10) | [Guide](../.agents/skills/reel-editor/references/timed-transcript.md) with a fictional transcript, prompt, timing checks, and visual-review guidance, linked from the installed skill | [#15](https://github.com/aliibtisam1001/reel-editor-skill/pull/15) |
 | [#11 - Actionable doctor hints](https://github.com/aliibtisam1001/reel-editor-skill/issues/11) | Additive `next_steps` setup hints in the current source, documentation, and focused regression tests | [#12](https://github.com/aliibtisam1001/reel-editor-skill/pull/12) |
 | [#20 - Malformed closing-chapter cue validation](https://github.com/aliibtisam1001/reel-editor-skill/issues/20) | [Validation fix](../.agents/skills/reel-editor/scripts/plan_model.py) in the current source, with regression coverage for malformed cue times and valid closing holds | [#23](https://github.com/aliibtisam1001/reel-editor-skill/pull/23) |
+| [#22 - Complete portable edit-plan example](https://github.com/aliibtisam1001/reel-editor-skill/issues/22) | [Example JSON](../.agents/skills/reel-editor/resources/examples/minimal-edit-plan.json) and [fictional 12-second walkthrough](../.agents/skills/reel-editor/references/edit-plan.md#try-a-12-second-edit) in the current source, with compilation, audit, and archive regression coverage | [#25](https://github.com/aliibtisam1001/reel-editor-skill/pull/25) |
 
 ## Completed follow-up tasks
 
@@ -174,4 +160,7 @@ contributed by [sarthakshetty94](https://github.com/sarthakshetty94) in
 [PR #23](https://github.com/aliibtisam1001/reel-editor-skill/pull/23).
 Plain-text SRT import was contributed by [magixx259](https://github.com/magixx259)
 in [PR #24](https://github.com/aliibtisam1001/reel-editor-skill/pull/24).
+The portable edit-plan example and walkthrough were contributed by
+[med4ka](https://github.com/med4ka) in
+[PR #25](https://github.com/aliibtisam1001/reel-editor-skill/pull/25).
 Follow issue links for the latest status and discussion.

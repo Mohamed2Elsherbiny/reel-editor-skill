@@ -251,6 +251,11 @@ On `main`, `--transcript` also accepts plain-text `.srt` files. Cue boundaries
 are preserved; timings within split cues are estimates. See the
 [SRT example and format](.agents/skills/reel-editor/references/timed-transcript.md#plain-text-srt).
 
+For a complete edit on `main` without supplying footage, follow the
+[12-second walkthrough](.agents/skills/reel-editor/references/edit-plan.md#try-a-12-second-edit)
+with the [example plan](.agents/skills/reel-editor/resources/examples/minimal-edit-plan.json).
+It uses an FFmpeg-drawn square and fictional captions.
+
 The schema is `resources/edit-plan.schema.json`; the rules, asset restrictions,
 overwrite protection (`.reel-generated.json`, `--force`), and stable audit
 finding codes are documented in the
@@ -432,7 +437,6 @@ Open starter tasks include:
 - [#8: Document a tested Ubuntu standalone setup](https://github.com/aliibtisam1001/reel-editor-skill/issues/8).
 - [#13: Verify v1.0.1 automatic skill discovery in other coding agents](https://github.com/aliibtisam1001/reel-editor-skill/issues/13).
 - [#21: Test compiler rollback after an interrupted file replacement](https://github.com/aliibtisam1001/reel-editor-skill/issues/21).
-- [#22: Add a complete portable edit-plan example](https://github.com/aliibtisam1001/reel-editor-skill/issues/22).
 
 These tasks are labeled `good first issue` and `help wanted`. Follow the issue links
 for current status, or read the [starter-task page](docs/GOOD_FIRST_ISSUES.md) for
@@ -458,8 +462,13 @@ in [PR #23](https://github.com/aliibtisam1001/reel-editor-skill/pull/23).
 Completed contribution from [magixx259](https://github.com/magixx259):
 [#18 - Plain-text SRT transcript import](https://github.com/aliibtisam1001/reel-editor-skill/issues/18)
 in [PR #24](https://github.com/aliibtisam1001/reel-editor-skill/pull/24).
-The closing-cue validation fix and SRT import are available on `main`;
-the published v1.0.4 ZIP predates PRs #23 and #24.
+
+Completed contribution from [med4ka](https://github.com/med4ka):
+[#22 - Complete portable edit-plan example](https://github.com/aliibtisam1001/reel-editor-skill/issues/22)
+in [PR #25](https://github.com/aliibtisam1001/reel-editor-skill/pull/25).
+
+The closing-cue validation fix, SRT import, and runnable edit-plan example are
+available on `main`; the published v1.0.4 ZIP predates PRs #23, #24, and #25.
 
 Build an installable skill archive with:
 
