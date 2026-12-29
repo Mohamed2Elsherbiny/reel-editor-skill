@@ -275,6 +275,21 @@ class CompilerTests(unittest.TestCase):
     def write_plan(self, work, plan):
         (work / "edit-plan.json").write_text(json.dumps(plan, indent=2), encoding="utf-8")
 
+    def test_minimal_example_compiles_and_audits_with_silent_footage(self):
+        with tempfile.TemporaryDirectory() as temp:
+            work = make_work(Path(temp) / "work", duration=12, has_audio=False)
+            example = SKILL / "resources/examples/minimal-edit-plan.json"
+            shutil.copyfile(example, work / "edit-plan.json")
+            plan = json.loads(example.read_text(encoding="utf-8"))
+            self.assertEqual(plan_model.validate_plan(plan, prep_duration=12), [])
+            self.assertTrue(plan["captions"])
+            self.assertTrue(plan["zooms"])
+            compiled, _ = compiler.compile_project(work)
+            self.assertTrue(compiled["ok"])
+            report, _ = audit.audit_project(work)
+            self.assertEqual(report["mode"], "plan")
+            self.assertTrue(report["ok"], report["findings"])
+
     def test_reserved_chapter_ids_fail_before_changing_generated_files(self):
         schema = json.loads((SKILL / "resources/edit-plan.schema.json").read_text(encoding="utf-8"))
         self.assertEqual(set(schema["$defs"]["slug"]["not"]["enum"]),

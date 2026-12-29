@@ -208,6 +208,10 @@ class PortableSkillTests(unittest.TestCase):
                 self.assertFalse(any(Path(n).suffix.lower() in (".mp4", ".mov", ".wav", ".mp3") for n in names))
                 archive.extractall(extracted)
             standalone = extracted / "reel-editor"
+            guide = standalone / "references/edit-plan.md"
+            example = "../resources/examples/minimal-edit-plan.json"
+            self.assertIn(f"]({example})", guide.read_text(encoding="utf-8"))
+            self.assertTrue((guide.parent / example).is_file())
             work = Path(temp) / "separate-workspace/demo"
             proc = subprocess.run([sys.executable, str(standalone / "scripts/reel.py"), "sample", str(work)],
                                   cwd=temp, check=True, capture_output=True, text=True)
