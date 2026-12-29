@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "duration": 12,
+  "chapters": [
+    {"id": "opening", "kind": "hook", "start": 0, "duration": 4, "title": "Look closer"},
+    {"id": "zoom", "kind": "section", "start": 4, "duration": 4, "heading": "A gentle zoom"},
+    {"id": "closing", "kind": "section", "start": 8, "duration": 4, "heading": "Back to the start"}
+  ],
+  "captions": [
+    {"start": 0.3, "end": 3.8, "text": "Watch the square."},
+    {"start": 4.5, "end": 7, "text": "Move a little closer.", "accent": "closer"},
+    {"start": 8, "end": 12, "text": "See the difference?"}
+  ],
+  "zooms": [
+    {"start": 4.5, "end": 7, "scale": 1.06}
+  ]
+}

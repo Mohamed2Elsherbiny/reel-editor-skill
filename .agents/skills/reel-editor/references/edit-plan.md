@@ -29,6 +29,41 @@ remain fully supported, and `audit` also checks them.
 
 `--compact` prints concise JSON while keeping complete reports on disk.
 
+## Try a 12-second edit
+
+The [example plan](../resources/examples/minimal-edit-plan.json) zooms in on
+a square at 4.5s and pulls back at 7s. The clip is silent. All captions and
+speech cues are fictional.
+
+After [setup](../SKILL.md#portable-setup), start in an empty workspace and
+replace `<skill>` with the folder containing `SKILL.md`. Use `prep` to create
+the `prep.json` that the compiler needs. The separate `sample` demo skips this step.
+
+```text
+ffmpeg -f lavfi -i "color=c=0x102038:s=540x960:r=30:d=12,drawbox=x=180:y=350:w=180:h=180:c=0x45D5BD:t=8" -c:v libx264 -pix_fmt yuv420p input.mp4
+python "<skill>/scripts/reel.py" prep input.mp4 work --compact
+```
+
+Copy `<skill>/resources/examples/minimal-edit-plan.json` to `work/edit-plan.json`.
+Compile the plan, audit it and check the result in a browser.
+
+```text
+python "<skill>/scripts/reel.py" compile work --compact
+python "<skill>/scripts/reel.py" audit work --compact
+python "<skill>/scripts/reel.py" verify work "0.5,4.4,4.6,5,7.3,9.5,11.9" --compact
+```
+
+Inspect `work/hf_app/snapshots/contact-sheet*.jpg` for the zoom and the closing
+hold before rendering.
+
+```text
+python "<skill>/scripts/reel.py" render work output.mp4 --compact
+```
+
+For real footage, match the chapters and plan duration to the new `prep.json`.
+Replace the fictional captions and cues with words and timings from the audio
+or a [timed transcript](timed-transcript.md).
+
 ## Plan v1 rules
 
 Top-level keys are exactly `version` (`1`), `duration`, `chapters`, `captions`,
