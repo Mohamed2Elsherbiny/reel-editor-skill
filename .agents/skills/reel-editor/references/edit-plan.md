@@ -1,0 +1,84 @@
+# Declarative edit plans
+
+An edit plan is an optional, portable alternative to hand-authoring HyperFrames
+HTML. It describes chapters, caption beats, and zooms in `edit-plan.json`; the
+compiler renders deterministic HTML/GSAP into `hf_app/`. Hand-authored projects
+remain fully supported, and `audit` also checks them.
+
+## Workflow
+
+1. `python <skill>/scripts/reel.py prep <video> <work_dir>` creates `prep.json`
+   and the footage starter.
+2. Optional: `python <skill>/scripts/reel.py plan init <work_dir> --transcript <file>`
+   writes a skeleton `edit-plan.json` (`--force` overwrites an existing plan).
+   A transcript may be a phrase file (`start - end  text` per line) or
+   word-level JSON (`{"version":1,"words":[{"text","start","end"}]}`). Phrase
+   transcripts produce estimated inner caption timings; word JSON uses exact
+   word times. `plan init` never invents accents.
+3. Edit `edit-plan.json` using `resources/edit-plan.schema.json` and the rules
+   below.
+4. `python <skill>/scripts/reel.py compile <work_dir>` validates the plan,
+   checks local assets under `hf_app/assets/`, and writes `index.html` plus
+   `compositions/*.html`. It records SHA-256 hashes in
+   `<work_dir>/.reel-generated.json` and `compile-report.json`.
+5. `python <skill>/scripts/reel.py audit <work_dir> [--transcript <file>]`
+   performs semantic and static checks and writes `audit-report.json`.
+6. Run `verify` and `render` as usual. `verify` includes an additive `geometry`
+   section when `faces.json` exists.
+
+`--compact` prints concise JSON while keeping complete reports on disk.
+
+## Plan v1 rules
+
+Top-level keys are exactly `version` (`1`), `duration`, `chapters`, `captions`,
+and `zooms`.
+
+- **Chapters** cover the whole video without gaps or overlap, beginning at 0,
+  ending at `duration`, with unique safe slug `id` values (`ch1`, `how-to`).
+  The player ids `captions`, `main`, `root`, `video-stage`, and `main-video`
+  are reserved and cannot be used as chapter ids.
+  Kinds: `hook` (`title`, optional `accent`, `stickers`), `section` (`heading`,
+  optional `accent`, `heading_at`, `stickers`, `callout`), `list` (`heading`,
+  required `items[{text, at, highlight?}]`, optional `callout`), and `card`
+  (`heading`, required `card{src, left, top, width, height, at?, alt?}`).
+- **Cue timing**: local `at` / `heading_at` delays must leave room for the
+  0.18s pop inside the chapter. The final chapter must hold its last reveal for
+  at least 2.0s whenever the video itself is at least 2s long.
+- **Captions** are 1-4 words per beat, sentence case, ordered, non-overlapping,
+  within `duration`. `accent` is an optional substring of the beat text.
+- **Zooms** have `1.0 < scale <= 1.08`; `end` is optional (omitted holds to the
+  video end). Zooms cannot touch/overlap including a 0.22s return transition,
+  and need 0.22s after an explicit `end` (or after the zoomed interval when no
+  `end` is given) to animate back before the video ends.
+- **Assets** are local clean relative paths under `hf_app/assets/`; URLs,
+  absolute paths, `.`/`..` segments, and missing files are rejected.
+
+## Compiler safety
+
+The compiler refuses to overwrite files that a user edited after the previous
+compile (`--force` replaces the generated set intentionally). On a first
+compile it may replace the prep starter `index.html` only when its hash matches
+`starter_index_sha256` in `prep.json`; other existing composition files are
+left alone unless `--force`. Writes are staged and applied with rollback, and
+obsolete generated files that were not modified are removed.
+Manifest entries are limited to `index.html` and `compositions/<slug>.html`
+inside `hf_app`. Absolute paths, traversal, non-generated assets, and linked
+files/directories (including Windows junctions) are rejected before any
+generated files change, even with `--force`.
+
+Generated HTML uses the bundled template CSS, fonts, and GSAP timeline markers
+(`window.__timelines`) so browser verify/render still applies. Timeline scripts
+must stay deterministic and seekable: no `Math.random`, current-time APIs,
+runtime timers, or network requests.
+
+## Audit findings
+
+`audit-report.json` contains `ok`, `mode` (`plan` or `html`), `counts`,
+`captions`, `findings`, and `geometry`. Findings carry stable `code`,
+`severity`, `message`, and optional `file`/`line`/`time`/`chapter`/`source`.
+Plan audit covers schema, timeline coverage, closing hold, caption semantics
+and timing against a transcript, zoom limits/overlaps, and face-safe zooms
+when `faces.json` is present. Static HTML audit checks local references,
+external URLs, unsafe paths, nondeterministic/timer/network JS, timeline target
+IDs, cue bounds, host tracks, caption semantics, and approximate CSS geometry
+for hand-authored projects. Warnings never fail `audit`; errors exit nonzero.

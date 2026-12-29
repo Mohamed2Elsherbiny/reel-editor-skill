@@ -1,5 +1,6 @@
 import argparse
 import glob
+import hashlib
 import json
 import math
 import os
@@ -17,6 +18,13 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 SKILL_ROOT = os.path.dirname(SCRIPT_DIR)
 RESOURCES_DIR = os.path.join(SKILL_ROOT, "resources")
 HYPERFRAMES_VERSION = "0.10.65"
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+import audit as audit_mod
+import compiler as compiler_mod
+import framing as framing_mod
+import plan_model
 
 
 def validate_bundle():
@@ -30,10 +38,17 @@ def validate_bundle():
         "template/compositions/ch3-close.html", "template/compositions/captions.html",
         "stickers/sticker-grad.svg", "stickers/sticker-cash.svg",
         "stickers/sticker-bolt.svg", "stickers/sticker-star.svg",
+        "edit-plan.schema.json",
     ]
     missing = [p for p in required if not os.path.isfile(os.path.join(RESOURCES_DIR, p))]
-    if not os.path.isfile(os.path.join(SKILL_ROOT, "LICENSE")):
-        missing.append("LICENSE (beside SKILL.md)")
+    for rel in (
+        "LICENSE", "references/edit-plan.md", "references/face-framing.md",
+        "scripts/reel.py", "scripts/plan_model.py", "scripts/transcript.py",
+        "scripts/compiler.py", "scripts/audit.py", "scripts/html_parse.py",
+        "scripts/framing.py",
+    ):
+        if not os.path.isfile(os.path.join(SKILL_ROOT, rel)):
+            missing.append(rel)
     if missing:
         raise FileNotFoundError("Incomplete skill bundle: " + ", ".join(missing))
 
@@ -108,8 +123,9 @@ def cmd_doctor():
         )
     print(json.dumps({"ok": ok, "python": sys.version.split()[0], "node_version": node_version,
                       "node_supported": node_ok, "tools": tools, "hyperframes": cli,
+                      "optional": {"opencv": framing_mod.cv2_available()},
                       "bundle_error": bundle_error, "next_steps": next_steps,
-                      "note": "Browser and optional speech models are checked when used."}, indent=2))
+                      "note": "Browser, optional OpenCV face detection, and speech models are checked when used."}, indent=2))
     return 0 if ok else 1
 
 
@@ -386,12 +402,87 @@ def emit_report(report, report_path, compact=False, compact_report=None):
         print(json.dumps(report, indent=2))
 
 
-def cmd_prep(raw_video, work_dir, compact=False, quiet=False):
+def _center_crop_even(width, height):
+    base = framing_mod.center_crop_window(width, height)
+    return framing_mod._even_window(base["x"], base["y"], base["w"], base["h"], width, height)
+
+
+def _resolve_framing(work_abs, raw_abs, meta, mode, face_boxes, face_fps):
+    """Validate supplied boxes or optionally detect faces, and plan the crop."""
+    width, height = int(meta["width"]), int(meta["height"])
+    if width <= 0 or height <= 0:
+        raise ValueError("Input video has invalid dimensions.")
+    warnings = []
+    samples_source = None
+    detector = "supplied"
+    if face_boxes:
+        doc = framing_mod.load_face_boxes(face_boxes, duration=meta["duration"])
+        samples_source = framing_mod.normalized_to_source(doc, width, height)
+    elif mode == "auto":
+        face_fps = 1.0 if face_fps is None else float(face_fps)
+        framing_mod.detection_times(meta["duration"], face_fps)  # validate early
+        if not framing_mod.cv2_available():
+            warnings.append(
+                "Automatic framing needs optional OpenCV; install opencv-python-headless or pass "
+                "--face-boxes. Falling back to the center crop."
+            )
+            detector = "unavailable"
+        else:
+            try:
+                normalized, detector, detect_warnings = framing_mod.detect_faces_in_video(
+                    raw_abs, fps=face_fps, duration=meta["duration"], work_parent=work_abs
+                )
+                warnings.extend(detect_warnings)
+                samples_source = framing_mod.normalized_to_source(
+                    {"samples": normalized}, width, height
+                )
+            except Exception as exc:
+                warnings.append(
+                    f"Automatic face detection failed ({exc}); falling back to the center crop."
+                )
+                detector = "unavailable"
+    elif face_fps is not None:
+        framing_mod.detection_times(meta["duration"], float(face_fps))
+
+    used_fallback = False
+    envelope = None
+    if mode == "auto":
+        if samples_source is not None:
+            result = framing_mod.compute_auto_crop(width, height, samples_source)
+            crop = result["crop"]
+            used_fallback = bool(result["used_fallback"])
+            warnings.extend(result["warnings"])
+            envelope = result.get("envelope")
+        else:
+            crop = _center_crop_even(width, height)
+            used_fallback = True
+    else:
+        crop = _center_crop_even(width, height)
+
+    faces_doc = None
+    if mode == "auto" or samples_source is not None:
+        samples_canvas = []
+        if samples_source is not None:
+            samples_canvas = framing_mod.source_to_canvas(samples_source, width, height, crop)
+        faces_doc = framing_mod.build_faces_document(
+            samples_canvas, detector=detector, fallback=used_fallback,
+            duration=meta["duration"], warnings=warnings,
+        )
+    return crop, faces_doc, warnings, detected_details(detector, used_fallback, envelope)
+
+
+def detected_details(detector, used_fallback, envelope=None):
+    return {"detector": detector, "used_fallback": bool(used_fallback), "subject_envelope": envelope}
+
+
+def cmd_prep(raw_video, work_dir, compact=False, quiet=False,
+             framing="center", face_boxes=None, face_fps=None):
     with ProgressReporter("Preparation", quiet=quiet) as progress:
-        _prepare(raw_video, work_dir, compact, progress)
+        _prepare(raw_video, work_dir, compact, progress,
+                 framing=framing, face_boxes=face_boxes, face_fps=face_fps)
 
 
-def _prepare(raw_video, work_dir, compact, progress):
+def _prepare(raw_video, work_dir, compact, progress, framing="center", face_boxes=None, face_fps=None):
     raw_abs = os.path.abspath(raw_video)
     if not os.path.isfile(raw_abs):
         raise FileNotFoundError(f"Raw video not found: {raw_abs}")
@@ -408,6 +499,17 @@ def _prepare(raw_video, work_dir, compact, progress):
     progress.stage("Inspecting input video")
     meta = probe_media(raw_abs)
     source_mp4 = os.path.join(hf_app, "assets", "source.mp4")
+    if framing not in ("center", "auto"):
+        raise ValueError("Framing mode must be 'center' or 'auto'.")
+
+    progress.stage("Resolving smart framing")
+    crop, faces_doc, framing_warnings, framing_details = _resolve_framing(
+        work_abs, raw_abs, meta, framing, face_boxes, face_fps
+    )
+    faces_json = None
+    if faces_doc is not None:
+        faces_json = os.path.join(work_abs, "faces.json")
+        framing_mod.write_json_atomic(faces_json, faces_doc)
 
     progress.stage("Normalizing footage and audio")
     vf_parts = []
@@ -419,7 +521,13 @@ def _prepare(raw_video, work_dir, compact, progress):
             "tonemap=tonemap=hable:desat=0",
             "zscale=t=bt709:m=bt709:r=tv",
         ])
-    vf_parts.extend(["scale=1080:1920:force_original_aspect_ratio=increase", "crop=1080:1920", "setsar=1", "format=yuv420p"])
+    if framing == "auto":
+        vf_parts.extend([
+            f"crop={crop['w']}:{crop['h']}:{crop['x']}:{crop['y']}",
+            "scale=1080:1920", "setsar=1", "format=yuv420p",
+        ])
+    else:
+        vf_parts.extend(["scale=1080:1920:force_original_aspect_ratio=increase", "crop=1080:1920", "setsar=1", "format=yuv420p"])
 
     ffmpeg_cmd = [
         "ffmpeg", "-y", "-i", raw_abs,
@@ -439,6 +547,9 @@ def _prepare(raw_video, work_dir, compact, progress):
     norm_meta = probe_media(source_mp4)
     duration = norm_meta["duration"]
     stage_template(hf_app, duration, has_audio=norm_meta["has_audio"])
+    starter_index_sha256 = hashlib.sha256(
+        Path(hf_app, "index.html").read_bytes()
+    ).hexdigest()
 
     progress.stage("Extracting inspection images")
     grid_fps = 20.0 / duration
@@ -469,6 +580,22 @@ def _prepare(raw_video, work_dir, compact, progress):
         silence_count = len(silence_lines)
 
     progress.stage("Writing preparation report")
+    faces_summary = (faces_doc or {}).get("summary") or {}
+    framing_report = {
+        "mode": framing,
+        "crop_window": crop,
+        "source_width": meta["width"],
+        "source_height": meta["height"],
+        "faces_json": faces_json,
+        "has_faces": bool(faces_summary.get("has_faces", False)),
+        "safe_zoom_max": faces_summary.get("safe_zoom_max"),
+        "safe_zoom_unrounded": faces_summary.get("safe_zoom_unrounded"),
+        "subject_outside_frame_at_rest": faces_summary.get("subject_outside_frame_at_rest"),
+        "detector": framing_details["detector"],
+        "used_fallback": framing_details["used_fallback"],
+        "subject_envelope": framing_details["subject_envelope"],
+        "warnings": framing_warnings,
+    }
     summary = {
         "raw_video": raw_abs,
         "work_dir": work_abs,
@@ -482,6 +609,9 @@ def _prepare(raw_video, work_dir, compact, progress):
         "silence_events": silence_count,
         "grid_png": grid_png,
         "measure_grid_png": measure_png,
+        "framing": framing_report,
+        "faces_json": faces_json,
+        "starter_index_sha256": starter_index_sha256,
         "next": "Author chapters and accurate timed captions; the starter currently contains footage only.",
     }
     brief = {key: summary[key] for key in (
@@ -489,6 +619,95 @@ def _prepare(raw_video, work_dir, compact, progress):
         "audio_mp3", "speech_timeline_txt",
     )}
     emit_report(summary, Path(work_abs, "prep.json"), compact, brief)
+
+
+def cmd_faces(work_dir, face_boxes=None, face_fps=1.0, compact=False):
+    work_abs = os.path.abspath(work_dir)
+    prep_path = Path(work_abs, "prep.json")
+    if not prep_path.is_file():
+        raise FileNotFoundError(f"prep.json not found: {prep_path}")
+    prep = json.loads(prep_path.read_text(encoding="utf-8"))
+    duration = prep.get("duration")
+    if not framing_mod.is_number(duration) or duration <= 0:
+        raise ValueError("prep.json has no finite positive duration.")
+    framing_mod.detection_times(duration, float(face_fps))
+    warnings = []
+    detector = "supplied"
+    fallback = False
+    if face_boxes:
+        doc = framing_mod.load_face_boxes(face_boxes, duration=duration)
+        # The faces command treats supplied boxes as coordinates in the sampled
+        # 1080x1920 image space (the normalized source video).
+        samples_source = framing_mod.normalized_to_source(doc, 1080.0, 1920.0)
+    else:
+        if not framing_mod.cv2_available():
+            raise RuntimeError(
+                "Automatic face detection needs optional OpenCV (opencv-python-headless). "
+                "Install it or pass --face-boxes."
+            )
+        source = os.path.join(work_abs, "hf_app", "assets", "source.mp4")
+        if not os.path.isfile(source):
+            raise FileNotFoundError(f"Normalized source video not found: {source}")
+        normalized, detector, detect_warnings = framing_mod.detect_faces_in_video(
+            source, fps=float(face_fps), duration=duration, work_parent=work_abs
+        )
+        warnings.extend(detect_warnings)
+        samples_source = framing_mod.normalized_to_source(
+            {"samples": normalized}, 1080.0, 1920.0
+        )
+    samples_canvas = framing_mod.source_to_canvas(samples_source, 1080.0, 1920.0, None)
+    faces_doc = framing_mod.build_faces_document(
+        samples_canvas, detector=detector, fallback=fallback,
+        duration=duration, warnings=warnings,
+    )
+    faces_path = Path(work_abs, "faces.json")
+    framing_mod.write_json_atomic(faces_path, faces_doc)
+    report = {
+        "ok": True,
+        "faces_json": str(faces_path),
+        "summary": faces_doc["summary"],
+        "warnings": warnings,
+    }
+    if compact:
+        print(json.dumps({"ok": True, "faces_json": str(faces_path),
+                          "summary": faces_doc["summary"], "warning_count": len(warnings)},
+                         separators=(",", ":")))
+    else:
+        print(json.dumps(report, indent=2))
+    return report
+
+
+def cmd_plan_init(work_dir, transcript=None, force=False, compact=False):
+    info = plan_model.plan_init(work_dir, transcript_path=transcript, force=force)
+    if compact:
+        info = {key: info[key] for key in ("plan_path", "duration", "chapters", "captions", "zooms")}
+    print(json.dumps(info, indent=2))
+    return info
+
+
+def cmd_compile(work_dir, force=False, compact=False):
+    report, report_path = compiler_mod.compile_project(work_dir, force=force)
+    if compact:
+        output = compiler_mod.compact_compile_report(report, report_path)
+        print(json.dumps(output, separators=(",", ":")))
+    else:
+        print(json.dumps(report, indent=2))
+    return report
+
+
+def cmd_audit(work_dir, transcript=None, compact=False):
+    report, report_path = audit_mod.audit_project(work_dir, transcript_path=transcript)
+    Path(work_dir).expanduser().resolve().mkdir(parents=True, exist_ok=True)
+    if compact:
+        output = audit_mod.compact_audit_report(report, report_path)
+        report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        print(json.dumps(output, separators=(",", ":")))
+    else:
+        report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        print(json.dumps(report, indent=2))
+    if not report["ok"]:
+        sys.exit(1)
+    return report
 
 
 def hf_command(args, cwd):
@@ -533,6 +752,16 @@ def cmd_verify(work_dir, times_csv=None, compact=False):
     )
     contact_sheets = sorted(glob.glob(os.path.join(snap_dir, "contact-sheet*.jpg")))
 
+    try:
+        audit_report, _ = audit_mod.audit_project(work_dir)
+        geometry = audit_report.get("geometry") or {
+            "checked": False, "source": "none", "errors": 0, "warnings": 0, "findings": [],
+        }
+    except Exception as exc:  # geometry must not hide the browser check report
+        geometry = {"checked": False, "source": "none", "errors": 0, "warnings": 0,
+                    "findings": [audit_mod.finding("geometry_audit_failed",
+                                                    f"Geometry audit could not run: {exc}",
+                                                    severity="warning")]}
     result = {
         "check_ok": report.get("ok", False),
         "errors": {"lint": lint_err, "runtime": runtime_err, "layout": layout_err},
@@ -540,17 +769,21 @@ def cmd_verify(work_dir, times_csv=None, compact=False):
         "craft_findings": craft_findings,
         "non_safe_zone_layout_findings": non_safe_layout,
         "all_findings": {k: v.get("findings", []) for k, v in report.items() if isinstance(v, dict) and v.get("findings")},
+        "geometry": geometry,
         "contact_sheets": contact_sheets,
         "snapshot_stdout": snap_proc.stdout.strip().splitlines()[-8:],
     }
+    geometry_failed = bool(geometry.get("checked") and geometry.get("errors", 0))
     failed = bool(check_proc.returncode or report.get("browserSkipped", False)
-                  or not report.get("ok", False) or lint_err or runtime_err or layout_err)
+                  or not report.get("ok", False) or lint_err or runtime_err or layout_err
+                  or geometry_failed)
     brief = {
         "ok": not failed,
         "errors": result["errors"],
         "browser_skipped": bool(report.get("browserSkipped", False)),
         "contrast": result["contrast"],
         "finding_counts": {key: len(value) for key, value in result["all_findings"].items()},
+        "geometry": audit_mod.compact_geometry(geometry),
         "contact_sheets": contact_sheets,
         "visual_review_required": True,
     }
@@ -634,6 +867,31 @@ def main(argv=None):
     prep = commands.add_parser("prep", help="Prepare footage in a new work directory.")
     prep.add_argument("raw_video")
     prep.add_argument("work_dir")
+    prep.add_argument("--framing", choices=("center", "auto"), default="center",
+                      help="Static 9:16 crop: center (default) or face-aware auto.")
+    prep.add_argument("--face-boxes", help="Face-boxes JSON for framing/geometry (prep source coordinates).")
+    prep.add_argument("--face-fps", type=float, default=None,
+                      help="Sampling rate for optional OpenCV face detection (max 10).")
+    faces = commands.add_parser("faces", help="Write faces.json from boxes or optional OpenCV detection.")
+    faces.add_argument("work_dir")
+    faces.add_argument("--face-boxes", help="Face-boxes JSON in normalized 1080x1920 sampled-image space.")
+    faces.add_argument("--face-fps", type=float, default=1.0, help="Sampling rate for optional OpenCV detection (max 10).")
+    faces.add_argument("--compact", action="store_true", help="Print concise JSON.")
+    plan = commands.add_parser("plan", help="Edit-plan workflow: init a skeleton from prep.json.")
+    plan_commands = plan.add_subparsers(dest="plan_command", required=True)
+    plan_init = plan_commands.add_parser("init", help="Create edit-plan.json from prep.json.")
+    plan_init.add_argument("work_dir")
+    plan_init.add_argument("--transcript", help="Optional timed transcript (.txt or word-level .json).")
+    plan_init.add_argument("--force", action="store_true", help="Overwrite an existing edit-plan.json.")
+    plan_init.add_argument("--compact", action="store_true", help="Print concise JSON.")
+    compile_cmd = commands.add_parser("compile", help="Compile edit-plan.json into HyperFrames HTML.")
+    compile_cmd.add_argument("work_dir")
+    compile_cmd.add_argument("--force", action="store_true", help="Replace generated files even if edited.")
+    compile_cmd.add_argument("--compact", action="store_true", help="Print concise JSON.")
+    audit_cmd = commands.add_parser("audit", help="Semantically audit the plan/HTML and geometry.")
+    audit_cmd.add_argument("work_dir")
+    audit_cmd.add_argument("--transcript", help="Optional timed transcript (.txt or word-level .json).")
+    audit_cmd.add_argument("--compact", action="store_true", help="Print concise JSON.")
     verify = commands.add_parser("verify", help="Run all checks and capture selected frames.")
     verify.add_argument("work_dir")
     verify.add_argument("times", nargs="?", help="Comma-separated snapshot times in seconds.")
@@ -643,6 +901,7 @@ def main(argv=None):
     for command in (prep, verify, render):
         command.add_argument("--compact", action="store_true",
                              help="Print concise JSON; retain the complete report on disk.")
+    # plan init, faces, compile, and audit define their own --compact above.
     for command in (prep, render):
         command.add_argument("--quiet", action="store_true",
                              help="Suppress stage/elapsed progress on stderr; keep errors and reports.")
@@ -658,7 +917,19 @@ def main(argv=None):
     if args.command == "sample":
         cmd_sample(args.work_dir)
     elif args.command == "prep":
-        cmd_prep(args.raw_video, args.work_dir, compact=args.compact, quiet=args.quiet)
+        cmd_prep(args.raw_video, args.work_dir, compact=args.compact, quiet=args.quiet,
+                 framing=args.framing, face_boxes=args.face_boxes, face_fps=args.face_fps)
+    elif args.command == "faces":
+        cmd_faces(args.work_dir, face_boxes=args.face_boxes, face_fps=args.face_fps,
+                  compact=args.compact)
+    elif args.command == "plan":
+        if args.plan_command == "init":
+            cmd_plan_init(args.work_dir, transcript=args.transcript, force=args.force,
+                          compact=args.compact)
+    elif args.command == "compile":
+        cmd_compile(args.work_dir, force=args.force, compact=args.compact)
+    elif args.command == "audit":
+        cmd_audit(args.work_dir, transcript=args.transcript, compact=args.compact)
     elif args.command == "verify":
         cmd_verify(args.work_dir, args.times, compact=args.compact)
     elif args.command == "render":

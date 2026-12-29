@@ -81,7 +81,11 @@ class CompactReportTests(unittest.TestCase):
                 self.assertEqual(engine.call_args_list[1].args[0][2], "0.2,2.0,4.5")
             self.assertEqual(set(detailed), {"check_ok", "errors", "contrast", "craft_findings",
                                            "non_safe_zone_layout_findings", "all_findings",
-                                           "contact_sheets", "snapshot_stdout"})
+                                           "contact_sheets", "snapshot_stdout", "geometry"})
+            self.assertEqual(set(detailed["geometry"]),
+                             {"checked", "source", "errors", "warnings", "findings"})
+            self.assertFalse(detailed["geometry"]["checked"])
+            self.assertEqual(brief["geometry"], detailed["geometry"])
 
     def test_compact_verify_preserves_all_existing_failure_gates(self):
         cases = ("process", "browser", "report", "lint", "runtime", "layout")

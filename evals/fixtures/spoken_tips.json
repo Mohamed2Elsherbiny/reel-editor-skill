@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "id": "spoken-tips",
+  "description": "Synthetic five-phrase spoken tips reel with a drawn subject box for optional geometry checks.",
+  "voice": "en-us",
+  "speed_wpm": 165,
+  "audio_sample_rate": 22050,
+  "leading_silence": 0.25,
+  "gap_seconds": 0.3,
+  "tail_silence": 2.5,
+  "video": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "background": "0x24364b",
+    "subject_box": {"x": 400, "y": 500, "w": 280, "h": 320},
+    "subject_color": "0x8aa0b5"
+  },
+  "phrases": [
+    {"id": "hook", "text": "Three tips for better reels."},
+    {"id": "tip1", "text": "Plan every beat before you record."},
+    {"id": "tip2", "text": "Keep captions short and clear."},
+    {"id": "tip3", "text": "Zoom in only when it helps."},
+    {"id": "close", "text": "Save this checklist for your next edit."}
+  ],
+  "reference": {
+    "hook": {
+      "id": "hook",
+      "title": "Three tips for\nbetter reels",
+      "accent": "better",
+      "stickers": [
+        {"src": "sticker-star.svg", "left": 150, "top": 760, "width": 120, "height": 120, "at": 0.1}
+      ]
+    },
+    "list": {
+      "id": "tips",
+      "heading": "Three quick tips",
+      "accent": "tips",
+      "items": [
+        {"phrase": "tip1", "text": "Plan every beat", "highlight": "beat"},
+        {"phrase": "tip2", "text": "Keep captions short", "highlight": "short"},
+        {"phrase": "tip3", "text": "Zoom in when it helps", "highlight": "Zoom"}
+      ]
+    },
+    "close": {
+      "id": "close",
+      "heading": "Save this checklist",
+      "accent": "checklist",
+      "card": {
+        "src": "sticker-star.svg",
+        "left": 360,
+        "top": 760,
+        "width": 360,
+        "height": 360,
+        "at": 0.0,
+        "alt": "Checklist star"
+      }
+    },
+    "zoom": {"phrase": "tip2", "scale": 1.04, "start_offset": 0.05, "end_margin": 0.05}
+  }
+}

@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/aliibtisam1001/reel-editor-skill/edit-plan.schema.json",
+  "title": "Reel Editor Edit Plan v1",
+  "description": "Declarative chapters, caption beats, and zooms compiled to HyperFrames HTML. Coordinates are 1080x1920 canvas pixels and times are seconds.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "duration", "chapters", "captions", "zooms"],
+  "properties": {
+    "version": { "const": 1 },
+    "duration": { "type": "number", "exclusiveMinimum": 0 },
+    "chapters": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/chapter" }
+    },
+    "captions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/caption" }
+    },
+    "zooms": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/zoom" }
+    }
+  },
+  "$defs": {
+    "time": { "type": "number", "minimum": 0 },
+    "positive": { "type": "number", "exclusiveMinimum": 0 },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "maxLength": 48,
+      "not": { "enum": ["captions", "main", "root", "video-stage", "main-video"] },
+      "description": "Safe lowercase chapter id used in generated filenames; player and caption ids are reserved."
+    },
+    "asset": {
+      "type": "string",
+      "description": "Clean forward-slash relative path under hf_app/assets/ (no URL, absolute path, '.', or '..')."
+    },
+    "caption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end", "text"],
+      "properties": {
+        "start": { "$ref": "#/$defs/time" },
+        "end": { "$ref": "#/$defs/time" },
+        "text": { "type": "string", "minLength": 1, "description": "1-4 words, sentence case, no surrounding whitespace." },
+        "accent": { "type": "string", "minLength": 1, "description": "Substring of text highlighted with .accent." }
+      }
+    },
+    "zoom": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "scale"],
+      "properties": {
+        "start": { "$ref": "#/$defs/time" },
+        "end": { "$ref": "#/$defs/time", "description": "Optional; omit to hold to the video end." },
+        "scale": { "type": "number", "exclusiveMinimum": 1, "maximum": 1.08 }
+      }
+    },
+    "sticker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src", "left", "top", "width", "height"],
+      "properties": {
+        "src": { "$ref": "#/$defs/asset" },
+        "left": { "type": "number" },
+        "top": { "type": "number" },
+        "width": { "$ref": "#/$defs/positive" },
+        "height": { "$ref": "#/$defs/positive" },
+        "at": { "$ref": "#/$defs/time" }
+      }
+    },
+    "listItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "at"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "at": { "$ref": "#/$defs/time" },
+        "highlight": { "type": "string", "minLength": 1, "description": "Substring of text highlighted with .hl." }
+      }
+    },
+    "card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src", "left", "top", "width", "height"],
+      "properties": {
+        "src": { "$ref": "#/$defs/asset" },
+        "left": { "type": "number" },
+        "top": { "type": "number" },
+        "width": { "$ref": "#/$defs/positive" },
+        "height": { "$ref": "#/$defs/positive" },
+        "at": { "$ref": "#/$defs/time" },
+        "alt": { "type": "string" }
+      }
+    },
+    "callout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "left", "top"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "left": { "type": "number" },
+        "top": { "type": "number" },
+        "width": { "$ref": "#/$defs/positive" },
+        "at": { "$ref": "#/$defs/time" },
+        "accent": { "type": "string", "minLength": 1 }
+      }
+    },
+    "chapterBase": {
+      "type": "object",
+      "required": ["id", "kind", "start", "duration"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "kind": { "enum": ["hook", "section", "list", "card"] },
+        "start": { "$ref": "#/$defs/time" },
+        "duration": { "$ref": "#/$defs/positive" },
+        "accent": { "type": "string", "minLength": 1 },
+        "heading_at": { "$ref": "#/$defs/time", "description": "Local delay for the non-hook heading reveal." },
+        "stickers": { "type": "array", "items": { "$ref": "#/$defs/sticker" } },
+        "card": { "$ref": "#/$defs/card" },
+        "callout": { "$ref": "#/$defs/callout" }
+      }
+    },
+    "chapter": {
+      "oneOf": [
+        {
+          "allOf": [{ "$ref": "#/$defs/chapterBase" }],
+          "additionalProperties": false,
+          "required": ["id", "kind", "start", "duration", "title"],
+          "properties": {
+            "id": { "$ref": "#/$defs/slug" },
+            "kind": { "const": "hook" },
+            "start": { "$ref": "#/$defs/time" },
+            "duration": { "$ref": "#/$defs/positive" },
+            "title": { "type": "string", "minLength": 1, "description": "Hook title (line breaks as \\n allowed)." },
+            "accent": { "type": "string", "minLength": 1 },
+            "stickers": { "type": "array", "items": { "$ref": "#/$defs/sticker" } }
+          }
+        },
+        {
+          "allOf": [{ "$ref": "#/$defs/chapterBase" }],
+          "additionalProperties": false,
+          "required": ["id", "kind", "start", "duration", "heading"],
+          "properties": {
+            "id": { "$ref": "#/$defs/slug" },
+            "kind": { "const": "section" },
+            "start": { "$ref": "#/$defs/time" },
+            "duration": { "$ref": "#/$defs/positive" },
+            "heading": { "type": "string", "minLength": 1 },
+            "accent": { "type": "string", "minLength": 1 },
+            "heading_at": { "$ref": "#/$defs/time" },
+            "stickers": { "type": "array", "items": { "$ref": "#/$defs/sticker" } },
+            "callout": { "$ref": "#/$defs/callout" }
+          }
+        },
+        {
+          "allOf": [{ "$ref": "#/$defs/chapterBase" }],
+          "additionalProperties": false,
+          "required": ["id", "kind", "start", "duration", "heading", "items"],
+          "properties": {
+            "id": { "$ref": "#/$defs/slug" },
+            "kind": { "const": "list" },
+            "start": { "$ref": "#/$defs/time" },
+            "duration": { "$ref": "#/$defs/positive" },
+            "heading": { "type": "string", "minLength": 1 },
+            "accent": { "type": "string", "minLength": 1 },
+            "heading_at": { "$ref": "#/$defs/time" },
+            "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/listItem" } },
+            "callout": { "$ref": "#/$defs/callout" }
+          }
+        },
+        {
+          "allOf": [{ "$ref": "#/$defs/chapterBase" }],
+          "additionalProperties": false,
+          "required": ["id", "kind", "start", "duration", "heading", "card"],
+          "properties": {
+            "id": { "$ref": "#/$defs/slug" },
+            "kind": { "const": "card" },
+            "start": { "$ref": "#/$defs/time" },
+            "duration": { "$ref": "#/$defs/positive" },
+            "heading": { "type": "string", "minLength": 1 },
+            "accent": { "type": "string", "minLength": 1 },
+            "heading_at": { "$ref": "#/$defs/time" },
+            "card": { "$ref": "#/$defs/card" },
+            "callout": { "$ref": "#/$defs/callout" }
+          }
+        }
+      ]
+    }
+  }
+}
