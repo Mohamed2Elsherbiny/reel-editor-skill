@@ -43,6 +43,31 @@ For word-level timing, supply JSON instead:
 
 Phrase lines ignore blank lines, `#` comments, and an optional header line.
 
+## Plain-text SRT
+
+Both `plan init` and `audit` accept `--transcript captions.srt`. Save the file
+as UTF-8 (with or without a BOM), using LF or CRLF. Number each cue, use a
+comma before the milliseconds and leave a blank line between cues.
+
+Here is a fictional example for a six-second clip.
+
+```srt
+1
+00:00:00,125 --> 00:00:03,500
+Check the dial,
+then wait.
+
+2
+00:00:04,050 --> 00:00:05,900
+Café ready!
+```
+
+Each cue becomes one phrase. Line breaks within it become spaces. The first
+cue above produces two beats, `Check the dial,` and `then wait.`. The split
+time is estimated. The cue boundaries and the gap before the second cue come
+from the file. Omit `--compact` on `plan init` to see
+`transcript.estimated_inner_timings`. Use plain text without styling.
+
 ## Example prompt
 
 Replace the paths and paste in the real transcript:

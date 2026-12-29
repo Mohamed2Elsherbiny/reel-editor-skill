@@ -13,6 +13,8 @@ PHRASE_RE = re.compile(
     r"^\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+))\s*-\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+))\s+(.+?)\s*$"
 )
 HEADER_RE = re.compile(r"^\s*start\s*-\s*end\b", re.IGNORECASE)
+SRT_TIME = r"[0-9]{2}:[0-5][0-9]:[0-5][0-9],[0-9]{3}"
+SRT_RANGE_RE = re.compile(rf"({SRT_TIME})\s*-->\s*({SRT_TIME})")
 
 
 def is_number(value):
@@ -106,8 +108,49 @@ def _parse_phrase_text(text, path):
     return transcript, findings
 
 
+def _srt_seconds(timestamp):
+    hours, minutes, seconds, millis = map(int, re.split("[:,]", timestamp))
+    return hours * 3600 + minutes * 60 + seconds + millis / 1000
+
+
+def _parse_srt(text, path):
+    """Treat each numbered plain-text cue as one phrase, even across lines."""
+    phrases, findings = [], []
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        if not lines[i].strip():
+            i += 1
+            continue
+        start = i
+        while i < len(lines) and lines[i].strip():
+            i += 1
+        cue = [line.strip() for line in lines[start:i]]
+        if not re.fullmatch(r"[0-9]+", cue[0]):
+            findings.append(finding("transcript_invalid_format", "Expected an SRT cue number.",
+                                    file=str(path), line=start + 1))
+            continue
+        line_no = start + 2
+        match = SRT_RANGE_RE.fullmatch(cue[1]) if len(cue) > 1 else None
+        if not match:
+            findings.append(finding("transcript_invalid_format",
+                                    f"SRT line {line_no} needs HH:MM:SS,mmm --> HH:MM:SS,mmm.",
+                                    file=str(path), line=line_no))
+            continue
+        if len(cue) < 3 or any(SRT_RANGE_RE.fullmatch(line) for line in cue[2:]):
+            findings.append(finding("transcript_invalid_format",
+                                    f"SRT cue {cue[0]} needs text and a blank line before the next cue.",
+                                    file=str(path), line=line_no))
+            continue
+        phrases.append({"start": _srt_seconds(match[1]), "end": _srt_seconds(match[2]),
+                        "text": " ".join(cue[2:]), "line": line_no})
+    if not phrases:
+        return None, findings or [finding("transcript_invalid_format", "SRT has no cues.", file=str(path))]
+    return {"kind": "phrases", "phrases": phrases, "words": [], "path": str(path)}, findings
+
+
 def load_transcript(path, duration=None):
-    """Parse a phrase transcript or word-level JSON transcript.
+    """Parse timed phrases, plain-text SRT or word-level JSON.
 
     Returns (transcript_or_None, findings). Structural timing problems are
     reported as findings rather than raising so `audit` can summarize them.
@@ -115,12 +158,14 @@ def load_transcript(path, duration=None):
     path = Path(path).expanduser()
     if not path.is_file():
         return None, [finding("transcript_missing", f"Transcript file not found: {path}", file=str(path))]
+    is_srt = path.suffix.lower() == ".srt"
     try:
-        text = path.read_text(encoding="utf-8")
-    except OSError as exc:
+        text = path.read_text(encoding="utf-8-sig" if is_srt else "utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
         return None, [finding("transcript_unreadable", f"Could not read transcript: {exc}", file=str(path))]
-    stripped = text.lstrip()
-    if path.suffix.lower() == ".json" or stripped.startswith("{"):
+    if is_srt:
+        transcript, findings = _parse_srt(text, path)
+    elif path.suffix.lower() == ".json" or text.lstrip().startswith("{"):
         transcript, findings = _parse_word_json(text, path)
     else:
         transcript, findings = _parse_phrase_text(text, path)

@@ -11,9 +11,10 @@ remain fully supported, and `audit` also checks them.
    and the footage starter.
 2. Optional: `python <skill>/scripts/reel.py plan init <work_dir> --transcript <file>`
    writes a skeleton `edit-plan.json` (`--force` overwrites an existing plan).
-   A transcript may be a phrase file (`start - end  text` per line) or
+   A transcript may be a phrase file (`start - end  text` per line),
+   [plain-text SRT](timed-transcript.md#plain-text-srt) or
    word-level JSON (`{"version":1,"words":[{"text","start","end"}]}`). Phrase
-   transcripts produce estimated inner caption timings; word JSON uses exact
+   and SRT transcripts use estimated inner caption timings. Word JSON uses exact
    word times. `plan init` never invents accents.
 3. Edit `edit-plan.json` using `resources/edit-plan.schema.json` and the rules
    below.

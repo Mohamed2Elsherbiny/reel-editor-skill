@@ -91,6 +91,54 @@ class TranscriptAndPlanTests(unittest.TestCase):
                 plan_model.plan_init(work, transcript_path=path)
             plan_model.plan_init(work, transcript_path=path, force=True)
 
+    def test_srt_cues_seed_and_audit_phrase_captions(self):
+        text = ("1\n00:00:00,125 --> 00:00:03,500\nCheck the dial,\nthen wait.\n\n"
+                "2\n00:00:04,050 --> 00:00:05,900\nCafé ready!")
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "script.SRT"
+            path.write_bytes(text.replace("\n", "\r\n").encode("utf-8-sig"))
+            work = make_work(Path(temp) / "work", duration=6)
+            info = plan_model.plan_init(work, transcript_path=path)
+            self.assertEqual(info["transcript"]["phrases"], 2)
+            self.assertTrue(info["transcript"]["estimated_inner_timings"])
+            beats = json.loads((work / "edit-plan.json").read_text(encoding="utf-8"))["captions"]
+            self.assertEqual([b["text"] for b in beats], ["Check the dial,", "then wait.", "Café ready!"])
+            self.assertTrue(all("accent" not in b for b in beats))
+            self.assertEqual((beats[0]["start"], beats[1]["end"]), (0.125, 3.5))
+            self.assertEqual(beats[0]["end"], beats[1]["start"])
+            self.assertEqual((beats[2]["start"], beats[2]["end"]), (4.05, 5.9))
+            compiler.compile_project(work)
+            report, _ = audit.audit_project(work, transcript_path=path)
+            self.assertTrue(report["ok"], report["findings"])
+
+    def test_srt_ranges_reuse_transcript_checks_with_source_lines(self):
+        text = ("7\n01:02:03,004 --> 01:02:04,000\nFirst\n\n"
+                "8\n01:02:03,900 --> 01:02:05,000\nNext\n\n"
+                "9\n01:02:05,000 --> 01:02:04,500\nLast\n")
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "script.srt"
+            path.write_bytes(text.encode("utf-8"))
+            transcript, findings = transcript_mod.load_transcript(path, duration=3724)
+            self.assertEqual(transcript["phrases"][0]["start"], 3723.004)
+            self.assertEqual([(f["line"], f["code"]) for f in findings], [
+                (6, "transcript_out_of_order"), (6, "transcript_out_of_bounds"),
+                (10, "transcript_invalid_time"), (10, "transcript_out_of_bounds"),
+            ])
+
+    def test_bad_srt_cues_do_not_silently_seed_a_partial_plan(self):
+        cue = "1\n00:00:00,000 --> 00:00:01,000\nFirst"
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "script.srt"
+            work = make_work(Path(temp) / "work")
+            for text in ("", cue + "\n\n2\n00:00:60,000 --> 00:01:01,000\nNext",
+                         cue + "\n\n2\n00:00:01,000 --> 00:00:02,000\n",
+                         cue + "\n2\n00:00:01,000 --> 00:00:02,000\nNext"):
+                with self.subTest(text=text):
+                    path.write_text(text, encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "Transcript has validation errors"):
+                        plan_model.plan_init(work, transcript_path=path)
+                    self.assertFalse((work / "edit-plan.json").exists())
+
     def test_word_transcript_uses_exact_timings(self):
         data = {"version": 1, "words": [
             {"text": "One", "start": 0.1, "end": 0.4},
