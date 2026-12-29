@@ -247,6 +247,10 @@ python "<skill_dir>/scripts/reel.py" compile "<work_dir>" --compact
 python "<skill_dir>/scripts/reel.py" audit "<work_dir>" --transcript "<transcript>" --compact
 ```
 
+On `main`, `--transcript` also accepts plain-text `.srt` files. Cue boundaries
+are preserved; timings within split cues are estimates. See the
+[SRT example and format](.agents/skills/reel-editor/references/timed-transcript.md#plain-text-srt).
+
 The schema is `resources/edit-plan.schema.json`; the rules, asset restrictions,
 overwrite protection (`.reel-generated.json`, `--force`), and stable audit
 finding codes are documented in the
@@ -434,12 +438,11 @@ These tasks are labeled `good first issue` and `help wanted`. Follow the issue l
 for current status, or read the [starter-task page](docs/GOOD_FIRST_ISSUES.md) for
 scope, acceptance criteria, the existing compatibility tasks, and completed work.
 
-Larger enhancements labeled `help wanted`:
+A larger enhancement labeled `help wanted`:
 
-- [#18: Import plain-text SRT transcripts for plan init and audit](https://github.com/aliibtisam1001/reel-editor-skill/issues/18).
 - [#19: Warn when planned cards or callouts overlap active captions](https://github.com/aliibtisam1001/reel-editor-skill/issues/19).
 
-The starter-task page includes scope and acceptance criteria for these follow-ups
+The starter-task page includes scope and acceptance criteria for this follow-up
 to the optional edit-plan workflow from [PR #17](https://github.com/aliibtisam1001/reel-editor-skill/pull/17).
 
 Completed contributions from [sajjalf23](https://github.com/sajjalf23):
@@ -451,7 +454,12 @@ in [PR #15](https://github.com/aliibtisam1001/reel-editor-skill/pull/15).
 Completed contribution from [sarthakshetty94](https://github.com/sarthakshetty94):
 [#20 - Malformed closing-chapter cue validation](https://github.com/aliibtisam1001/reel-editor-skill/issues/20)
 in [PR #23](https://github.com/aliibtisam1001/reel-editor-skill/pull/23).
-The fix is available on `main`; the published v1.0.4 ZIP predates PR #23.
+
+Completed contribution from [magixx259](https://github.com/magixx259):
+[#18 - Plain-text SRT transcript import](https://github.com/aliibtisam1001/reel-editor-skill/issues/18)
+in [PR #24](https://github.com/aliibtisam1001/reel-editor-skill/pull/24).
+The closing-cue validation fix and SRT import are available on `main`;
+the published v1.0.4 ZIP predates PRs #23 and #24.
 
 Build an installable skill archive with:
 

@@ -4,8 +4,8 @@ Pick an [open starter issue](https://github.com/aliibtisam1001/reel-editor-skill
 and comment there to coordinate work. Check the issue's current status before
 starting. Tasks #7, #8, #13, #21, and #22 are labeled `good first issue` and
 `help wanted`, with `documentation` or `enhancement` labels for their scope.
-The larger follow-ups #18 and #19 are labeled `enhancement` and `help wanted`;
-they are listed separately below.
+The larger follow-up #19 is labeled `enhancement` and `help wanted`;
+it is listed separately below.
 
 For a different idea, search
 [existing issues](https://github.com/aliibtisam1001/reel-editor-skill/issues)
@@ -127,24 +127,9 @@ and supplied or observed speech timings. Use no personal media or absolute paths
 
 ## Larger follow-up tasks
 
-These tasks extend the optional edit-plan workflow introduced in
-[PR #17](https://github.com/aliibtisam1001/reel-editor-skill/pull/17). Both have
-`help wanted` labels, but are broader than the starter tasks above.
-
-### [#18 - Support plain-text SRT transcripts in plan init and audit](https://github.com/aliibtisam1001/reel-editor-skill/issues/18)
-
-Scope: add `.srt` input to the existing transcript loader using the standard
-library, retaining phrase-text and word-JSON compatibility.
-
-Acceptance criteria:
-
-- Parse cue indices, millisecond timestamp ranges, multiline plain-text cues, UTF-8 BOM, and LF/CRLF files.
-- Preserve supplied wording and cue boundaries; identify estimated inner timings when splitting cues into shorter captions.
-- Report malformed ranges, overlaps, and out-of-video bounds through existing findings.
-- Add parser/integration regressions and a fictional example in the portable transcript guide.
-
-Start in [transcript.py](../.agents/skills/reel-editor/scripts/transcript.py).
-WebVTT, inline subtitle styling, ASR, and translation are outside this task.
+The task below extends the optional edit-plan workflow introduced in
+[PR #17](https://github.com/aliibtisam1001/reel-editor-skill/pull/17). It has a
+`help wanted` label and is broader than the starter tasks above.
 
 ### [#19 - Warn when planned cards or callouts overlap active captions](https://github.com/aliibtisam1001/reel-editor-skill/issues/19)
 
@@ -174,6 +159,12 @@ outside this first pass.
 | [#11 - Actionable doctor hints](https://github.com/aliibtisam1001/reel-editor-skill/issues/11) | Additive `next_steps` setup hints in the current source, documentation, and focused regression tests | [#12](https://github.com/aliibtisam1001/reel-editor-skill/pull/12) |
 | [#20 - Malformed closing-chapter cue validation](https://github.com/aliibtisam1001/reel-editor-skill/issues/20) | [Validation fix](../.agents/skills/reel-editor/scripts/plan_model.py) in the current source, with regression coverage for malformed cue times and valid closing holds | [#23](https://github.com/aliibtisam1001/reel-editor-skill/pull/23) |
 
+## Completed follow-up tasks
+
+| Issue | Delivered contribution | Merged PR |
+| --- | --- | --- |
+| [#18 - Plain-text SRT transcript import](https://github.com/aliibtisam1001/reel-editor-skill/issues/18) | SRT input for `plan init` and `audit` in the current source, with a [portable example](../.agents/skills/reel-editor/references/timed-transcript.md#plain-text-srt), timing validation, and regression tests | [#24](https://github.com/aliibtisam1001/reel-editor-skill/pull/24) |
+
 The macOS guide and demo walkthrough were submitted by
 [ShashankS1011](https://github.com/ShashankS1011). The doctor enhancement was
 submitted by [maxlongartist](https://github.com/maxlongartist). The spaces/Unicode
@@ -181,4 +172,6 @@ regression test and supplied timed transcript guide were submitted by
 [sajjalf23](https://github.com/sajjalf23). The closing-cue validation fix was
 contributed by [sarthakshetty94](https://github.com/sarthakshetty94) in
 [PR #23](https://github.com/aliibtisam1001/reel-editor-skill/pull/23).
+Plain-text SRT import was contributed by [magixx259](https://github.com/magixx259)
+in [PR #24](https://github.com/aliibtisam1001/reel-editor-skill/pull/24).
 Follow issue links for the latest status and discussion.
