@@ -536,6 +536,42 @@ def _interval_overlap(a_start, a_end, b_start, b_end):
     return a_start < b_end - 1e-6 and a_end > b_start + 1e-6
 
 
+def _caption_graphic_findings(plan):
+    """Advisory card/callout versus caption overlaps for a validated plan.
+
+    Uses estimated plan layout only, so it does not need faces.json and is kept
+    out of the face-geometry section.
+    """
+    graphics = [g for g in plan_model.plan_graphic_boxes(plan) if g["kind"] in ("card", "callout")]
+    findings = []
+    for index, caption in enumerate(plan["captions"], 1):
+        caption_id = f"cap-{index:02d}"
+        caption_box = plan_model.caption_box(caption["text"])
+        caption_start, caption_end = float(caption["start"]), float(caption["end"])
+        for graphic in graphics:
+            if not _interval_overlap(caption_start, caption_end, graphic["start"], graphic["end"]):
+                continue
+            box = graphic["box"]
+            if not _boxes_collide(caption_box, box):
+                continue
+            start = round(max(caption_start, graphic["start"]), 3)
+            end = round(min(caption_end, graphic["end"]), 3)
+            graphic_id = f"{graphic['chapter']}-{graphic['kind']}"
+            findings.append(finding(
+                "graphic_overlaps_caption",
+                f"Estimated {graphic['kind']} {graphic_id!r} overlaps caption {caption_id!r} "
+                f"({caption['text']!r}) from {start:.2f}s to {end:.2f}s; move, resize, or retime the "
+                f"{graphic['kind']}, then check the rendered frames.",
+                severity="warning", source="layout estimate", file="edit-plan.json",
+                time=start, chapter=graphic["chapter"],
+                details={"graphic_id": graphic_id, "graphic_kind": graphic["kind"],
+                         "graphic_box": box, "caption_id": caption_id,
+                         "caption_text": caption["text"], "caption_box": caption_box,
+                         "overlap_start": start, "overlap_end": end, "approximate": True},
+            ))
+    return findings
+
+
 def _samples_for_interval(samples, start, end):
     """Face state(s) relevant during an overlay interval.
 
@@ -776,6 +812,9 @@ def audit_project(work_dir, transcript_path=None):
                 safe_zoom_max=safe_zoom_max,
             )
             findings.extend(plan_findings)
+            # Layout estimates assume a well-formed plan; report plan errors first.
+            if not any(item["severity"] == "error" for item in plan_findings):
+                findings.extend(_caption_graphic_findings(plan))
         # Check compiled HTML freshness against the manifest when present.
         manifest_path = work_dir / ".reel-generated.json"
         if not manifest_path.is_file():
