@@ -2,8 +2,8 @@
 
 Pick an [open starter issue](https://github.com/aliibtisam1001/reel-editor-skill/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22)
 and comment there to coordinate work. Check the issue's current status before
-starting. Tasks #7, #8, #13, and #20-#22 are labeled `good first issue` and
-`help wanted`, with `bug`, `documentation`, or `enhancement` labels for their scope.
+starting. Tasks #7, #8, #13, #21, and #22 are labeled `good first issue` and
+`help wanted`, with `documentation` or `enhancement` labels for their scope.
 The larger follow-ups #18 and #19 are labeled `enhancement` and `help wanted`;
 they are listed separately below.
 
@@ -93,21 +93,6 @@ verification gap, not a confirmed discovery bug. One tested agent is a useful
 first contribution; leave other agents and spoken editing unverified unless
 actually tested.
 
-### [#20 - Return validation findings for malformed closing-chapter cue times](https://github.com/aliibtisam1001/reel-editor-skill/issues/20)
-
-Scope: a focused validation fix and regression tests; no plan-format changes.
-
-Acceptance criteria:
-
-- Reproduce the invalid final-chapter `card.at` value shown in the issue.
-- Return actionable findings instead of an uncaught numeric-conversion exception.
-- Validate cue structure and times before calculating the closing hold; retain real errors rather than coercing invalid input.
-- Cover the affected heading, item, card, and callout paths while preserving valid-plan checks and compiler error reports.
-
-Start in [plan_model.py](../.agents/skills/reel-editor/scripts/plan_model.py)
-and [test_edit_plan.py](../tests/test_edit_plan.py). The minimal reproduction
-needs no browser or media file when asset lookup is omitted.
-
 ### [#21 - Test compiler rollback after an interrupted file replacement](https://github.com/aliibtisam1001/reel-editor-skill/issues/21)
 
 Scope: one focused data-preservation regression using the existing temporary
@@ -187,10 +172,13 @@ outside this first pass.
 | [#9 - Standalone paths with spaces and Unicode](https://github.com/aliibtisam1001/reel-editor-skill/issues/9) | [Archive regression test](../tests/test_reel.py) for installed/workspace paths with spaces and Unicode, with passing Windows/Linux Python 3.10/3.12 CI | [#14](https://github.com/aliibtisam1001/reel-editor-skill/pull/14) |
 | [#10 - Supplied timed transcript guide](https://github.com/aliibtisam1001/reel-editor-skill/issues/10) | [Guide](../.agents/skills/reel-editor/references/timed-transcript.md) with a fictional transcript, prompt, timing checks, and visual-review guidance, linked from the installed skill | [#15](https://github.com/aliibtisam1001/reel-editor-skill/pull/15) |
 | [#11 - Actionable doctor hints](https://github.com/aliibtisam1001/reel-editor-skill/issues/11) | Additive `next_steps` setup hints in the current source, documentation, and focused regression tests | [#12](https://github.com/aliibtisam1001/reel-editor-skill/pull/12) |
+| [#20 - Malformed closing-chapter cue validation](https://github.com/aliibtisam1001/reel-editor-skill/issues/20) | [Validation fix](../.agents/skills/reel-editor/scripts/plan_model.py) in the current source, with regression coverage for malformed cue times and valid closing holds | [#23](https://github.com/aliibtisam1001/reel-editor-skill/pull/23) |
 
 The macOS guide and demo walkthrough were submitted by
 [ShashankS1011](https://github.com/ShashankS1011). The doctor enhancement was
 submitted by [maxlongartist](https://github.com/maxlongartist). The spaces/Unicode
 regression test and supplied timed transcript guide were submitted by
-[sajjalf23](https://github.com/sajjalf23). Follow issue links for the latest status
-and discussion.
+[sajjalf23](https://github.com/sajjalf23). The closing-cue validation fix was
+contributed by [sarthakshetty94](https://github.com/sarthakshetty94) in
+[PR #23](https://github.com/aliibtisam1001/reel-editor-skill/pull/23).
+Follow issue links for the latest status and discussion.

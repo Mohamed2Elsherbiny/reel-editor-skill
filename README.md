@@ -427,7 +427,6 @@ Open starter tasks include:
 - [#7: Verify GitHub Copilot for VS Code compatibility](https://github.com/aliibtisam1001/reel-editor-skill/issues/7).
 - [#8: Document a tested Ubuntu standalone setup](https://github.com/aliibtisam1001/reel-editor-skill/issues/8).
 - [#13: Verify v1.0.1 automatic skill discovery in other coding agents](https://github.com/aliibtisam1001/reel-editor-skill/issues/13).
-- [#20: Fix malformed closing-chapter cue validation](https://github.com/aliibtisam1001/reel-editor-skill/issues/20).
 - [#21: Test compiler rollback after an interrupted file replacement](https://github.com/aliibtisam1001/reel-editor-skill/issues/21).
 - [#22: Add a complete portable edit-plan example](https://github.com/aliibtisam1001/reel-editor-skill/issues/22).
 
@@ -448,6 +447,11 @@ Completed contributions from [sajjalf23](https://github.com/sajjalf23):
 in [PR #14](https://github.com/aliibtisam1001/reel-editor-skill/pull/14), and
 [#10 - Supplied timed transcript guide](https://github.com/aliibtisam1001/reel-editor-skill/issues/10)
 in [PR #15](https://github.com/aliibtisam1001/reel-editor-skill/pull/15).
+
+Completed contribution from [sarthakshetty94](https://github.com/sarthakshetty94):
+[#20 - Malformed closing-chapter cue validation](https://github.com/aliibtisam1001/reel-editor-skill/issues/20)
+in [PR #23](https://github.com/aliibtisam1001/reel-editor-skill/pull/23).
+The fix is available on `main`; the published v1.0.4 ZIP predates PR #23.
 
 Build an installable skill archive with:
 
