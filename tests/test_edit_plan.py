@@ -166,6 +166,46 @@ class TranscriptAndPlanTests(unittest.TestCase):
         self.assertEqual([f["code"] for f in findings], ["caption_sentence_case"])
         self.assertEqual(findings[0]["severity"], "warning")
 
+    def test_invalid_closing_chapter_cues_return_findings_not_exceptions(self):
+        # The issue's minimal reproduction: invalid card.at in the final chapter.
+        plan = {
+            "version": 1, "duration": 12,
+            "chapters": [{
+                "id": "close", "kind": "card", "start": 0, "duration": 12,
+                "heading": "Example",
+                "card": {"src": "sticker-star.svg", "left": 80, "top": 500,
+                         "width": 100, "height": 100, "at": "invalid"},
+            }],
+            "captions": [], "zooms": [],
+        }
+        findings = plan_model.validate_plan(plan, prep_duration=12)
+        codes = [f["code"] for f in findings]
+        self.assertIn("schema_invalid_number", codes)
+        self.assertNotIn("closing_hold_too_short", codes)
+        self.assertIsNone(plan_model.plan_closing_hold(plan))
+        # The same guard covers heading, item, callout and sticker cues.
+        mutations = [
+            lambda p: p["chapters"][2].update(heading_at="invalid"),
+            lambda p: p["chapters"][2].update(
+                kind="list", items=[{"text": "One", "at": "invalid"}]),
+            lambda p: p["chapters"][2].update(callout={
+                "text": "Save this", "left": 1, "top": 1, "width": 100, "at": "invalid"}),
+            lambda p: p["chapters"][2].update(stickers=[{
+                "src": "sticker-star.svg", "left": 1, "top": 1,
+                "width": 10, "height": 10, "at": "invalid"}]),
+        ]
+        for mutate in mutations:
+            plan = base_plan()
+            mutate(plan)
+            codes = [f["code"] for f in plan_model.validate_plan(plan, prep_duration=12)]
+            self.assertIn("schema_invalid_number", codes)
+            self.assertNotIn("closing_hold_too_short", codes)
+        # A valid plan still gets its closing-hold check.
+        plan = base_plan()
+        plan["chapters"][2]["card"]["at"] = 2.5
+        codes = [f["code"] for f in plan_model.validate_plan(plan, prep_duration=12)]
+        self.assertIn("closing_hold_too_short", codes)
+
     def test_asset_reference_rules(self):
         with tempfile.TemporaryDirectory() as temp:
             assets = Path(temp) / "assets"
