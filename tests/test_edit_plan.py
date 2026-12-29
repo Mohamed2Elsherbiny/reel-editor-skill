@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -582,6 +583,52 @@ class AuditTests(unittest.TestCase):
             codes = [f["code"] for f in report["findings"]]
             self.assertIn("compile_missing", codes)
             self.assertIn("compiled_captions_mismatch", codes)
+
+    def test_malformed_plan_captions_return_findings(self):
+        valid = {"start": 0.2, "end": 2.0, "text": "Make your story"}
+        cases = [
+            ("number text", [{**valid, "text": 5}], "captions[0].text"),
+            ("list text", [{**valid, "text": ["Make"]}], "captions[0].text"),
+            ("string caption", ["Make your story"], "captions[0]"),
+            ("null caption", [None], "captions[0]"),
+            ("later caption", [valid, {"start": 2.5, "end": 4.0, "text": 5}], "captions[1].text"),
+            ("null start", [{**valid, "start": None}], "captions[0].start"),
+            ("string end", [{**valid, "end": "late"}], "captions[0].end"),
+            ("missing start", [{"end": 2.0, "text": "Make your story"}], "captions[0].start"),
+            ("null captions", None, "captions"),
+        ]
+        faces = framing.build_faces_document([{"time": 0.0, "faces": [
+            {"x": 440.0, "y": 1600.0, "w": 100.0, "h": 100.0}]}], duration=12)
+        for label, captions, location in cases:
+            for with_faces in (False, True):
+                with self.subTest(label, faces=with_faces), tempfile.TemporaryDirectory() as temp:
+                    work = make_work(Path(temp) / "work")
+                    plan = base_plan()
+                    plan["captions"] = captions
+                    (work / "edit-plan.json").write_text(json.dumps(plan), encoding="utf-8")
+                    transcript_path = work / "speech.txt"
+                    transcript_path.write_text("0.2 - 2.0  Make your story\n", encoding="utf-8")
+                    if with_faces:
+                        (work / "faces.json").write_text(json.dumps(faces), encoding="utf-8")
+                    for source in (None, transcript_path):
+                        report, _ = audit.audit_project(work, source)
+                        self.assertFalse(report["ok"])
+                        self.assertTrue(any(f["severity"] == "error" and location in f["message"]
+                                            for f in report["findings"]), report["findings"])
+
+    def test_cli_audit_writes_report_for_malformed_caption(self):
+        with tempfile.TemporaryDirectory() as temp:
+            work = make_work(Path(temp) / "work")
+            plan = base_plan()
+            plan["captions"] = [{"start": 0.2, "end": 2.0, "text": 5}]
+            (work / "edit-plan.json").write_text(json.dumps(plan), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(SCRIPTS / "reel.py"), "audit", str(work), "--compact"],
+                capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertFalse(json.loads(result.stdout)["ok"])
+            self.assertTrue((work / "audit-report.json").is_file())
 
     def test_hand_authored_html_static_audit_findings(self):
         with tempfile.TemporaryDirectory() as temp:
