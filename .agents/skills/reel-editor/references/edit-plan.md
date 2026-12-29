@@ -118,3 +118,24 @@ when `faces.json` is present. Static HTML audit checks local references,
 external URLs, unsafe paths, nondeterministic/timer/network JS, timeline target
 IDs, cue bounds, host tracks, caption semantics, and approximate CSS geometry
 for hand-authored projects. Warnings never fail `audit`; errors exit nonzero.
+
+### Cards and callouts over captions
+
+`graphic_overlaps_caption` warns when a planned card or callout and a caption
+are visible at the same time and their estimated boxes intersect. Touching time
+boundaries or edges do not count. The check needs no `faces.json` and runs once
+the plan has no validation errors.
+
+`details` gives `graphic_id` and `caption_id` (as in the compiled HTML, such as
+`ch2-callout` and `cap-01`), `graphic_kind`, `caption_text`, `overlap_start`/`overlap_end` in global seconds, and both boxes
+as `x`, `y`, `w`, `h` in 1080x1920 pixels. Move, resize, or retime the graphic,
+then compile and audit again.
+
+The finding appears in top-level `findings` and `counts`, not in the
+face-only `geometry` section. With `--compact`, read the details in
+`audit-report.json`.
+
+Text bounds are estimates. A caption's box spans the full caption column, so a
+graphic beside a short caption can also be reported. Stickers, headings, list
+items, pop animations, and hand-authored HTML are not checked. No warning does
+not prove that every rendered frame is clear: still inspect the snapshots.

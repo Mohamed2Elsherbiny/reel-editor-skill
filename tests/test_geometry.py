@@ -356,6 +356,104 @@ class GeometryAuditTests(unittest.TestCase):
             self.assertTrue((work / "verify-report.json").is_file())
 
 
+class CaptionGraphicOverlapTests(unittest.TestCase):
+    CODE = "graphic_overlaps_caption"
+
+    def audit_plan(self, chapters, captions, faces=None):
+        with tempfile.TemporaryDirectory() as temp:
+            work = make_work(Path(temp) / "work")
+            (work / "hf_app/assets/example-card.svg").write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg"/>', encoding="utf-8")
+            write_simple_plan(work, chapters=chapters, captions=captions)
+            compiler.compile_project(work)
+            if faces:
+                write_faces(work, faces)
+            report, path = audit.audit_project(work)
+            return report, audit.compact_audit_report(report, path)
+
+    def overlaps(self, report):
+        return [f for f in report["findings"] if f["code"] == self.CODE]
+
+    @staticmethod
+    def callout_chapter(top=1120, at=2.0, left=120):
+        return [{"id": "ch1", "kind": "section", "start": 0, "duration": 12, "heading": "Tips",
+                 "callout": {"text": "Try this", "left": left, "top": top, "at": at}}]
+
+    def test_callout_collision_without_faces_is_an_advisory(self):
+        report, compact = self.audit_plan(
+            self.callout_chapter(), [{"start": 1.0, "end": 3.0, "text": "Make your story"}])
+        hits = self.overlaps(report)
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0]["severity"], "warning")
+        self.assertEqual(hits[0]["chapter"], "ch1")
+        self.assertEqual(hits[0]["time"], 2.0)
+        details = hits[0]["details"]
+        self.assertEqual((details["graphic_id"], details["graphic_kind"]), ("ch1-callout", "callout"))
+        self.assertEqual((details["caption_id"], details["caption_text"]), ("cap-01", "Make your story"))
+        self.assertEqual((details["overlap_start"], details["overlap_end"]), (2.0, 3.0))
+        self.assertEqual(details["caption_box"], plan_model.caption_box("Make your story"))
+        self.assertEqual((details["graphic_box"]["x"], details["graphic_box"]["y"]), (120.0, 1120.0))
+        self.assertTrue(details["approximate"])
+        # Advisory only, and never presented as a face-geometry check.
+        self.assertTrue(report["ok"])
+        self.assertEqual(report["geometry"], {"checked": False, "source": "none", "errors": 0,
+                                              "warnings": 0, "findings": []})
+        self.assertEqual(set(compact), {"ok", "mode", "counts", "geometry", "report_path"})
+        self.assertEqual(compact["counts"], report["counts"])
+        self.assertEqual(report["counts"]["warnings"],
+                         sum(f["severity"] == "warning" for f in report["findings"]))
+
+    def test_card_collision_uses_global_chapter_time(self):
+        chapters = [
+            {"id": "intro", "kind": "section", "start": 0, "duration": 4, "heading": "Intro"},
+            {"id": "proof", "kind": "card", "start": 4, "duration": 8, "heading": "Proof",
+             "card": {"src": "example-card.svg", "left": 200, "top": 900,
+                      "width": 500, "height": 400, "at": 1.0}},
+        ]
+        report, _ = self.audit_plan(chapters, [
+            {"start": 1.0, "end": 2.0, "text": "Before the card"},
+            {"start": 4.5, "end": 6.0, "text": "During the card"},
+        ])
+        hits = self.overlaps(report)
+        self.assertEqual([h["details"]["graphic_id"] for h in hits], ["proof-card"])
+        self.assertEqual(hits[0]["details"]["caption_id"], "cap-02")
+        self.assertEqual((hits[0]["details"]["overlap_start"], hits[0]["details"]["overlap_end"]),
+                         (5.0, 6.0))
+
+    def test_spatially_separate_graphic_is_clear(self):
+        caption = {"start": 1.0, "end": 5.0, "text": "Make your story"}
+        box = plan_model.caption_box(caption["text"])
+        for top, left in ((700, 120), (box["y"] + box["h"], 120), (1120, box["x"] + box["w"])):
+            with self.subTest(top=top, left=left):
+                report, _ = self.audit_plan(self.callout_chapter(top=top, left=left), [caption])
+                self.assertEqual(self.overlaps(report), [])
+
+    def test_different_or_touching_times_are_clear(self):
+        for at in (3.0, 5.0):
+            with self.subTest(at=at):
+                report, _ = self.audit_plan(
+                    self.callout_chapter(at=at), [{"start": 1.0, "end": 3.0, "text": "Make your story"}])
+                self.assertEqual(self.overlaps(report), [])
+
+    def test_warning_stays_outside_checked_face_geometry(self):
+        report, _ = self.audit_plan(
+            self.callout_chapter(), [{"start": 1.0, "end": 3.0, "text": "Make your story"}],
+            faces=[{"time": 0.0, "faces": [{"x": 440.0, "y": 1600.0, "w": 100.0, "h": 100.0}]}])
+        self.assertTrue(report["geometry"]["checked"])
+        self.assertEqual(len(self.overlaps(report)), 1)
+        self.assertNotIn(self.CODE, [f["code"] for f in report["geometry"]["findings"]])
+
+    def test_invalid_plan_reports_errors_without_layout_estimates(self):
+        with tempfile.TemporaryDirectory() as temp:
+            work = make_work(Path(temp) / "work")
+            chapters = self.callout_chapter()
+            chapters[0]["callout"]["left"] = "wide"
+            write_simple_plan(work, chapters=chapters)
+            report, _ = audit.audit_project(work)
+        self.assertFalse(report["ok"])
+        self.assertEqual(self.overlaps(report), [])
+
+
 class PrepFramingTests(unittest.TestCase):
     def test_resolve_framing_falls_back_when_opencv_is_unavailable(self):
         with tempfile.TemporaryDirectory() as temp:

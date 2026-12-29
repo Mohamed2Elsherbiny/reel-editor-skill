@@ -154,6 +154,8 @@ host's normal permission flow for processes, downloads, and media access.
    Check that icons, stickers, and cards do not cover captions throughout their
    entrances, holds, and exits; a passing `verify` report does not rule out
    these overlaps. Move, shrink, or remove graphics that obscure the words.
+   For edit plans, `audit` also reports estimated card/callout collisions as
+   `graphic_overlaps_caption` warnings; visual review is still required.
    Recheck after HTML/CSS/timing changes; lint alone does not establish quality.
    Geometry findings are conservative: caption overlap with protected face
    boxes is an error for compiled plans and a warning estimate for hand CSS;
